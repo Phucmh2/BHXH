@@ -1,0 +1,143 @@
+@using System.Security.Claims
+@using FHC.XMLCheckData.Core.Entities
+@inject FHC.XMLCheckData.Web.Services.MenuService _menuSvc
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] — FHC.XMLCheckData</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true"/>
+    <link rel="icon" type="image/png" href="~/images/logo.png"/>
+</head>
+<body>
+<header class="app-header">
+    <div class="header-brand">
+        <button class="btn-sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <img src="~/images/logo.png" alt="FHC.eXML.CheckData" class="header-logo"/>
+    </div>
+    <div class="header-right">
+        <span class="header-badge">v1.0.0</span>
+        <div class="dropdown">
+            <button class="btn-user dropdown-toggle" data-bs-toggle="dropdown">
+                @{
+                    var fullName = User.FindFirstValue("FullName");
+                    var userName = User.Identity?.Name;
+                }
+                <span class="d-inline-flex align-items-center gap-2">
+                    <i class="fas fa-user-circle"></i>
+                    @if (!string.IsNullOrWhiteSpace(fullName))
+                    {
+                        <span class="fw-semibold">@fullName</span>
+                        <span style="opacity:.75">(@userName)</span>
+                    }
+                    else
+                    {
+                        <span class="fw-semibold">@userName</span>
+                    }
+                </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                    <i class="fas fa-key me-2 text-primary"></i>Đổi mật khẩu</a></li>
+                <li><a class="dropdown-item" asp-controller="ChuKySo" asp-action="CauHinhCaNhan">
+                    <i class="fas fa-user-shield me-2 text-success"></i>Chữ ký số cá nhân</a></li>
+                <li><hr class="dropdown-divider"/></li>
+                <li>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="dropdown-item text-danger" type="submit">
+                            <i class="fas fa-sign-out-alt me-2"></i>Đăng xuất
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</header>
+
+<div class="app-wrapper">
+<nav class="app-sidebar" id="sidebar">
+    @{
+        var _menuGroups = await _menuSvc.GetMenuAsync();
+        var _ctrl       = ViewContext.RouteData.Values["controller"]?.ToString();
+        var _action     = ViewContext.RouteData.Values["action"]?.ToString();
+        var _permClaim  = FHC.XMLCheckData.Core.Constants.AppPermissions.ClaimType;
+
+        bool CanSeeItem(MenuItem item)
+        {
+            if (item.RequiredRole != null && !User.IsInRole(item.RequiredRole))
+                return false;
+            if (item.RequiredPermission != null
+                && !FHC.XMLCheckData.Core.Security.RoleHelper.HasPermission(User, item.RequiredPermission))
+                return false;
+            return true;
+        }
+    }
+    <ul class="sidebar-menu">
+        @foreach (var grp in _menuGroups)
+        {
+            var visItems = grp.Items.Where(CanSeeItem).ToList();
+            if (visItems.Count > 0)
+            {
+                var gid = $"sgrp-{grp.Id}";
+                <li class="menu-section-header" data-group="@gid">
+                    <span>@grp.Name</span>
+                    <i class="fas fa-chevron-down menu-group-arrow"></i>
+                </li>
+                <li class="menu-group-body" id="@gid">
+                    <ul class="menu-group-items">
+                        @foreach (var item in visItems)
+                        {
+                            var isActive = string.Equals(item.Controller, _ctrl, StringComparison.OrdinalIgnoreCase)
+                                        && string.Equals(item.Action,     _action, StringComparison.OrdinalIgnoreCase);
+                            <li class="@(item.IsSubItem ? "nav-sub " : "")@(isActive ? "active" : "")">
+                                <a asp-controller="@item.Controller" asp-action="@item.Action">
+                                    <i class="@item.Icon"></i><span>@item.Name</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        }
+    </ul>
+</nav>
+<main class="app-content">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show m-3">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show m-3">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show m-3">
+            <i class="fas fa-info-circle me-2"></i>@TempData["Info"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @RenderBody()
+</main>
+</div> 
+
+<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+<script src="~/lib/jquery/jquery.min.js" asp-append-version="true"></script>
+<script src="~/lib/datatables/js/jquery.dataTables.min.js" asp-append-version="true"></script>
+<script src="~/lib/datatables/js/dataTables.bootstrap5.min.js" asp-append-version="true"></script>
+<script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+<script src="~/js/app.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

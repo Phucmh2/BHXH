@@ -1,0 +1,688 @@
+@using FHC.XMLCheckData.Web.Controllers
+@{
+    ViewData["Title"] = "Cấu Hình Chữ Ký Số";
+
+    var allValues      = (Dictionary<string, Dictionary<string, string?>>)ViewBag.AllValues;
+    var allSaved       = (Dictionary<string, HashSet<string>>)ViewBag.AllSaved;
+    var lastUpdated    = (Dictionary<string, DateTime?>)ViewBag.LastUpdated;
+    var activeTab      = (string)ViewBag.ActiveTab;
+    var activeProvider = (string?)ViewBag.ActiveProvider;
+    var schema         = ChuKySoSchema.Providers;
+    var scope          = (string)(ViewBag.Scope ?? "org");
+    var isPersonal     = scope == "me";
+    var isAdmin        = User.IsInRole("ADMIN");
+    // Cấu hình CKS doanh nghiệp: ADMIN bypass hoặc có claim admin_cks
+    var canEditOrg     = FHC.XMLCheckData.Core.Security.RoleHelper.HasPermission(User, "admin_cks");
+}
+
+<div class="page-header">
+    <div>
+        <h4>
+            <i class="fas fa-certificate me-2 text-primary"></i>
+            @(isPersonal ? "Cấu Hình Chữ Ký Số Cá Nhân" : "Cấu Hình Chữ Ký Số Doanh Nghiệp")
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0" style="font-size:.8rem">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                <li class="breadcrumb-item active">
+                    Chữ Ký Số — @(isPersonal ? "Cá nhân" : "Doanh nghiệp")
+                </li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+@* ── Scope toggle ─────────────────────────────────── *@
+<ul class="nav nav-pills mb-3" role="tablist">
+    @if (canEditOrg)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(!isPersonal ? "active" : "")"
+               asp-action="CauHinh" asp-route-scope="org">
+                <i class="fas fa-building me-1"></i>Cấu hình tổ chức
+                <small class="ms-1 opacity-75">(dùng cho 6 danh mục + 01/BH)</small>
+            </a>
+        </li>
+    }
+    <li class="nav-item">
+        <a class="nav-link @(isPersonal ? "active" : "")"
+           asp-action="CauHinh" asp-route-scope="me">
+            <i class="fas fa-user-shield me-1"></i>Cấu hình của tôi
+            <small class="ms-1 opacity-75">(dùng để ký 02/BH cá nhân)</small>
+        </a>
+    </li>
+</ul>
+
+@if (isPersonal)
+{
+    <div class="alert alert-info py-2 px-3 mb-3 small">
+        <i class="fas fa-info-circle me-1"></i>
+        <strong>CKS cá nhân</strong> — gắn với tài khoản đăng nhập của bạn,
+        dùng để ký các vị trí Người lập / Kế toán trưởng / Thủ trưởng đơn vị
+        trên báo cáo 02/BH. Mỗi user cần có CKS cá nhân riêng.
+    </div>
+}
+
+@* ── Ảnh chữ ký — hiện cho cả scope tổ chức + cá nhân ─────────────── *@
+<div class="card shadow-sm mb-3">
+    <div class="card-header py-2 d-flex align-items-center" style="background:#fff3cd;border-bottom-color:#ffe69c">
+        <i class="fas fa-image me-2 text-warning"></i>
+        <strong>Ảnh chữ ký</strong>
+        <small class="text-muted ms-2">— sẽ được nhúng vào PDF tại vị trí ký số</small>
+    </div>
+    <div class="card-body py-3">
+        <div class="row g-3 align-items-start">
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-light text-center" style="min-height:120px">
+                    <img id="sigImgPreview"
+                         src="/ChuKySo/AnhChuKy?scope=@scope&_t=@DateTime.Now.Ticks"
+                         alt="Ảnh chữ ký"
+                         style="max-width:100%;max-height:120px"
+                         onerror="this.style.display='none';document.getElementById('sigImgEmpty').style.display='block';"/>
+                    <div id="sigImgEmpty" style="display:none" class="text-muted small">
+                        <i class="fas fa-image fa-2x mb-2 opacity-50 d-block"></i>
+                        Chưa có ảnh chữ ký
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <form id="frmAnhChuKy" enctype="multipart/form-data" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="scope" value="@scope"/>
+                    <label class="form-label fw-semibold">
+                        Tải ảnh chữ ký mới
+                        <span class="text-muted small fw-normal">(PNG/JPG, ≤500KB)</span>
+                    </label>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="file" class="form-control" id="sigImgFile" name="file"
+                               accept="image/png,image/jpeg"/>
+                        <button type="button" class="btn btn-primary" id="btnUploadSig">
+                            <i class="fas fa-upload me-1"></i>Tải lên
+                        </button>
+                    </div>
+                    <div class="form-text">
+                        Khuyến nghị: ảnh nền trong suốt (PNG), tỉ lệ ngang ~3:1.
+                        Ảnh sẽ stamp vào ô chữ ký trên PDF báo cáo 02/BH.
+                    </div>
+                    <div id="sigImgAlert" class="alert d-none mt-2 py-2 small"></div>
+                    <button type="button" class="btn btn-outline-danger btn-sm mt-2" id="btnDelSig">
+                        <i class="fas fa-trash me-1"></i>Xoá ảnh hiện tại
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+
+        @* Tab navigation *@
+        <div class="border-bottom px-3 pt-2" style="overflow-x:auto;white-space:nowrap">
+            <ul class="nav nav-tabs border-0 flex-nowrap" id="cksTab" role="tablist">
+                @foreach (var (key, prov) in schema)
+                {
+                    var hasCfg      = allSaved.TryGetValue(key, out var sk) && sk.Count > 0;
+                    var isActivePrv = key == activeProvider;
+                    var isActiveTab = key == activeTab;
+                    <li class="nav-item me-1" role="presentation">
+                        <button class="nav-link @(isActiveTab ? "active" : "")"
+                                id="tab-@key"
+                                data-bs-toggle="tab"
+                                data-bs-target="#pane-@key"
+                                type="button" role="tab"
+                                style="white-space:nowrap;font-size:.83rem">
+                            <i class="@prov.Icon me-1" style="color:@prov.Color"></i>
+                            @prov.Name
+                            @if (isActivePrv)
+                            {
+                                <span class="badge bg-success ms-1" style="font-size:.6rem"
+                                      title="CKS mặc định đang dùng">
+                                    <i class="fas fa-star"></i>
+                                </span>
+                            }
+                            else if (hasCfg)
+                            {
+                                <span class="badge bg-secondary ms-1" style="font-size:.6rem"
+                                      title="Đã cấu hình">✓</span>
+                            }
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        @* Tab content *@
+        <div class="tab-content p-3 p-md-4" id="cksTabContent">
+            @foreach (var (key, prov) in schema)
+            {
+                var vals        = allValues.TryGetValue(key, out var v) ? v : new();
+                var saved       = allSaved.TryGetValue(key, out var s) ? s : new();
+                var updated     = lastUpdated.TryGetValue(key, out var u) ? u : null;
+                var isActivePrv = key == activeProvider;
+                var isActiveTab = key == activeTab;
+                var hasCfg      = saved.Count > 0;
+
+                <div class="tab-pane fade @(isActiveTab ? "show active" : "")"
+                     id="pane-@key" role="tabpanel"
+                     data-has-cfg="@(hasCfg ? "1" : "0")"
+                     data-provider="@key">
+
+                    @* Provider header *@
+                    <div class="d-flex align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                        <span class="me-2 fs-4" style="color:@prov.Color">
+                            <i class="@prov.Icon"></i>
+                        </span>
+                        <div class="me-auto">
+                            <div class="fw-semibold" style="color:@prov.Color">@prov.Name</div>
+                            @if (updated.HasValue)
+                            {
+                                <div class="text-muted" style="font-size:.75rem">
+                                    <i class="fas fa-clock me-1"></i>Cập nhật lần cuối:
+                                    @updated.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            }
+                        </div>
+                        @if (isActivePrv)
+                        {
+                            <span class="badge py-2 px-3" style="background:#1b5e20;font-size:.78rem">
+                                <i class="fas fa-star me-1"></i>CKS mặc định
+                            </span>
+                        }
+                        else if (hasCfg)
+                        {
+                            <span class="badge bg-success py-2 px-3" style="font-size:.78rem">
+                                <i class="fas fa-check-circle me-1"></i>Đã cấu hình
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary py-2 px-3" data-cfg-badge="@key" style="font-size:.78rem">
+                                <i class="fas fa-exclamation-circle me-1"></i>Chưa cấu hình
+                            </span>
+                        }
+                    </div>
+
+                    @* Form fields *@
+                    <form id="form-@key" autocomplete="off">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="nhaCungCap" value="@key" />
+
+                        <div class="row g-3">
+                            @foreach (var field in prov.Fields)
+                            {
+                                var hasSaved = saved.Contains(field.Key);
+                                var curVal   = vals.TryGetValue(field.Key, out var cv) ? cv : null;
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label fw-semibold mb-1" style="font-size:.82rem">
+                                        @field.Label
+                                        @if (field.Sensitive)
+                                        {
+                                            <span class="badge bg-danger ms-1" style="font-size:.6rem;vertical-align:middle">
+                                                <i class="fas fa-lock"></i> Nhạy cảm
+                                            </span>
+                                        }
+                                    </label>
+                                    <div class="input-group input-group-sm">
+                                        @if (field.Sensitive)
+                                        {
+                                            <input type="password"
+                                                   class="form-control cks-sensitive"
+                                                   name="@field.Key"
+                                                   id="@(key)_@(field.Key)"
+                                                   autocomplete="new-password"
+                                                   placeholder="@(hasSaved ? "●●●●●●●● (đã lưu — để trống để giữ nguyên)" : (field.Placeholder ?? ""))" />
+                                            <button type="button" class="btn btn-outline-secondary btn-eye"
+                                                    data-target="@(key)_@(field.Key)" title="Hiện/ẩn">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <input type="text"
+                                                   class="form-control"
+                                                   name="@field.Key"
+                                                   id="@(key)_@(field.Key)"
+                                                   value="@curVal"
+                                                   placeholder="@(field.Placeholder ?? "")" />
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(field.Help))
+                                    {
+                                        <div class="form-text text-muted" style="font-size:.75rem">
+                                            <i class="fas fa-circle-info me-1"></i>@field.Help
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @* ── Action buttons ── *@
+                        <div class="d-flex gap-2 flex-wrap mt-4 pt-3 border-top align-items-center">
+
+                            <button type="button" class="btn btn-primary btn-sm px-3"
+                                    onclick="saveCks('@key')">
+                                <i class="fas fa-save me-1"></i>Lưu cấu hình
+                            </button>
+
+                            <button type="button" class="btn btn-outline-info btn-sm px-3"
+                                    onclick="testCks('@key', this)">
+                                <i class="fas fa-plug me-1"></i>Kiểm tra kết nối
+                            </button>
+
+                            @* Checkbox đặt làm CKS mặc định *@
+                            <div class="form-check form-switch d-flex align-items-center gap-2 mb-0 ms-1"
+                                 title="@(!hasCfg ? "Lưu cấu hình trước rồi mới có thể chọn làm mặc định" : "")">
+                                <input class="form-check-input mt-0"
+                                       type="checkbox"
+                                       role="switch"
+                                       id="chkActive-@key"
+                                       data-provider="@key"
+                                       data-name="@prov.Name"
+                                       onchange="handleActiveToggle(this)"
+                                       @(isActivePrv ? "checked" : "")
+                                       @(!hasCfg     ? "disabled" : "") />
+                                <label class="form-check-label mb-0"
+                                       for="chkActive-@key"
+                                       style="font-size:.82rem;cursor:pointer">
+                                    <i class="fas fa-star me-1" style="color:#f9a825;font-size:.75rem"></i>
+                                    Đặt làm CKS mặc định
+                                </label>
+                            </div>
+
+                            <button type="button"
+                                    class="btn btn-outline-danger btn-sm px-3 ms-auto"
+                                    onclick="resetCks('@key', '@prov.Name')">
+                                <i class="fas fa-trash-alt me-1"></i>Đặt lại
+                            </button>
+                        </div>
+                    </form>
+
+                    @* Kết quả kiểm tra kết nối *@
+                    <div id="testResult-@key" class="d-none"></div>
+
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@* ── Modal xác nhận đổi CKS mặc định ── *@
+<div class="modal fade" id="cksConfirmModal" tabindex="-1" aria-labelledby="cksConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:460px">
+        <div class="modal-content">
+            <div class="modal-header py-2 border-bottom">
+                <h6 class="modal-title fw-semibold" id="cksConfirmTitle">
+                    <i class="fas fa-exchange-alt me-2 text-warning"></i>Xác nhận thay đổi CKS mặc định
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body py-3" id="cksConfirmMsg" style="font-size:.87rem"></div>
+            <div class="modal-footer py-2 border-top gap-2">
+                <button type="button" class="btn btn-secondary btn-sm px-3"
+                        data-bs-dismiss="modal" id="cksConfirmNo">
+                    <i class="fas fa-times me-1"></i>Không
+                </button>
+                <button type="button" class="btn btn-primary btn-sm px-3" id="cksConfirmYes">
+                    <i class="fas fa-check me-1"></i>Có, thực hiện
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+.ks-test-result { font-size:.82rem; border-radius:.375rem; padding:.5rem .75rem; margin-top:.75rem; }
+.form-check-input[type="checkbox"][role="switch"]:disabled + label { opacity:.5; cursor:default; }
+</style>
+<script>
+const _csrf  = document.querySelector('[name=__RequestVerificationToken]')?.value ?? '';
+const _scope = '@scope';   // 'org' hoặc 'me' — gửi kèm mọi AJAX để server biết phạm vi
+
+// Tên hiển thị của từng provider (dùng trong modal xác nhận)
+const _cksNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    schema.ToDictionary(kv => kv.Key, kv => kv.Value.Name)));
+
+// Provider đang active (server-side)
+let _activePrv = '@(activeProvider ?? "")';
+
+// Pending action chờ xác nhận từ modal
+let _pendingProvider = null;
+
+// ── Xử lý toggle checkbox ─────────────────────────────────────────────────
+function handleActiveToggle(chk) {
+    const provider = chk.dataset.provider;
+    const name     = chk.dataset.name;
+
+    if (chk.checked) {
+        // Người dùng muốn KÍCH HOẠT provider này
+        if (_activePrv && _activePrv !== provider) {
+            // Đang có provider khác active → hỏi xác nhận
+            const oldName = _cksNames[_activePrv] || _activePrv;
+            showConfirmModal(
+                `Chọn chữ ký số nhà cung cấp <strong>${name}</strong> sẽ tắt chữ ký số ` +
+                `của nhà cung cấp <strong>${oldName}</strong>.<br>` +
+                `<span class="text-muted">Bạn có muốn thực hiện không?</span>`,
+                provider,
+                chk   // để revert nếu chọn Không
+            );
+        } else {
+            // Chưa có ai active → kích hoạt trực tiếp
+            doSetActive(provider, chk);
+        }
+    } else {
+        // Người dùng muốn TẮT provider đang active
+        showConfirmModal(
+            `Bạn có muốn tắt chữ ký số mặc định <strong>${name}</strong> không?`,
+            '',   // '' = deactivate
+            chk
+        );
+    }
+}
+
+// ── Hiện modal xác nhận ───────────────────────────────────────────────────
+function showConfirmModal(msg, targetProvider, chk) {
+    _pendingProvider = targetProvider;
+
+    document.getElementById('cksConfirmMsg').innerHTML = msg;
+
+    const modal = new bootstrap.Modal(document.getElementById('cksConfirmModal'));
+
+    // Nút "Không" — revert checkbox
+    document.getElementById('cksConfirmNo').onclick = function () {
+        chk.checked = !chk.checked; // revert
+        modal.hide();
+    };
+
+    // Đóng modal bằng X cũng revert
+    document.getElementById('cksConfirmModal').addEventListener('hidden.bs.modal', function onHide() {
+        // Nếu _pendingProvider vẫn còn (chưa xử lý bởi nút Có) → revert
+        if (_pendingProvider !== null) {
+            chk.checked = !chk.checked;
+            _pendingProvider = null;
+        }
+        document.getElementById('cksConfirmModal').removeEventListener('hidden.bs.modal', onHide);
+    }, { once: true });
+
+    // Nút "Có"
+    document.getElementById('cksConfirmYes').onclick = function () {
+        const prov = _pendingProvider;
+        _pendingProvider = null;
+        modal.hide();
+        doSetActive(prov, chk);
+    };
+
+    modal.show();
+}
+
+// ── Gọi API đặt/huỷ active ───────────────────────────────────────────────
+function doSetActive(provider, chk) {
+    const fd = new FormData();
+    fd.append('nhaCungCap', provider || '');
+    fd.append('scope', _scope);
+
+    fetch('/ChuKySo/DatLamDangDung', {
+        method : 'POST',
+        headers: { 'RequestVerificationToken': _csrf },
+        body   : fd
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.ok) {
+            showToast(res.error || 'Lỗi không xác định', 'danger');
+            // Revert checkbox
+            chk.checked = !chk.checked;
+            return;
+        }
+        showToast(res.message || 'Đã cập nhật', 'success');
+        _activePrv = res.nhaCungCap || '';
+        // Reload để đồng bộ tất cả UI (tab badge, panel badge, checkbox trạng thái)
+        setTimeout(() => location.reload(), 700);
+    })
+    .catch(() => {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+        chk.checked = !chk.checked;
+    });
+}
+
+// ── Lưu cấu hình ──────────────────────────────────────────────────────────
+function saveCks(provider) {
+    const form    = document.getElementById('form-' + provider);
+    const saveBtn = form.querySelector('.btn-primary');
+    const origTxt = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu...';
+
+    const formData = new FormData(form);
+    formData.append('scope', _scope);
+
+    fetch('/ChuKySo/LuuCauHinh', {
+        method : 'POST',
+        headers: { 'RequestVerificationToken': _csrf },
+        body   : formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.ok) { showToast(res.error || 'Lỗi không xác định', 'danger'); return; }
+
+        showToast('Đã lưu cấu hình thành công', 'success');
+
+        // Tab nav: thêm badge ✓ nếu chưa có
+        const tab = document.getElementById('tab-' + provider);
+        if (tab && !tab.querySelector('.badge')) {
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-secondary ms-1';
+            badge.style.fontSize = '.6rem';
+            badge.title = 'Đã cấu hình';
+            badge.textContent = '✓';
+            tab.appendChild(badge);
+        }
+
+        // Panel header badge
+        const pane = document.getElementById('pane-' + provider);
+        if (pane) {
+            const cfgBadge = pane.querySelector('[data-cfg-badge]');
+            if (cfgBadge) {
+                cfgBadge.className = 'badge bg-success py-2 px-3';
+                cfgBadge.style.fontSize = '.78rem';
+                cfgBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>Đã cấu hình';
+                cfgBadge.removeAttribute('data-cfg-badge');
+            }
+            pane.dataset.hasCfg = '1';
+        }
+
+        // Bật checkbox (nếu đang disabled vì chưa có config)
+        const chk = document.getElementById('chkActive-' + provider);
+        if (chk && chk.disabled) {
+            chk.disabled = false;
+            const lbl = chk.nextElementSibling;
+            if (lbl) lbl.style.opacity = '1';
+        }
+    })
+    .catch(() => showToast('Lỗi kết nối máy chủ', 'danger'))
+    .finally(() => { saveBtn.disabled = false; saveBtn.innerHTML = origTxt; });
+}
+
+// ── Kiểm tra kết nối ──────────────────────────────────────────────────────
+function testCks(provider, btn) {
+    const pane = document.getElementById('pane-' + provider);
+    if (pane && pane.dataset.hasCfg !== '1') {
+        showToast('Vui lòng lưu cấu hình trước khi kiểm tra kết nối.', 'warning');
+        return;
+    }
+
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Đang kiểm tra...';
+
+    const fd = new FormData();
+    fd.append('nhaCungCap', provider);
+    fd.append('scope', _scope);
+
+    fetch('/ChuKySo/KiemTraKetNoi', {
+        method : 'POST',
+        headers: { 'RequestVerificationToken': _csrf },
+        body   : fd
+    })
+    .then(r => r.json())
+    .then(res => {
+        const status    = res.status || (res.ok ? 'success' : 'error');
+        const toastType = status === 'success' ? 'success'
+                        : status === 'warning'  ? 'warning' : 'danger';
+        showToast(
+            (res.message || '').substring(0, 110) + ((res.message||'').length > 110 ? '…' : ''),
+            toastType, 6000
+        );
+
+        const resultEl = document.getElementById('testResult-' + provider);
+        if (resultEl) {
+            const alertCls = status === 'success' ? 'alert-success'
+                           : status === 'warning'  ? 'alert-warning' : 'alert-danger';
+            const iconCls  = status === 'success' ? 'fa-circle-check'
+                           : status === 'warning'  ? 'fa-triangle-exclamation' : 'fa-circle-xmark';
+            resultEl.className = 'ks-test-result alert ' + alertCls + ' mt-2';
+            resultEl.innerHTML = '<i class="fas ' + iconCls + ' me-2"></i>' + (res.message || '');
+        }
+    })
+    .catch(() => {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+        const resultEl = document.getElementById('testResult-' + provider);
+        if (resultEl) {
+            resultEl.className = 'ks-test-result alert alert-danger mt-2';
+            resultEl.innerHTML = '<i class="fas fa-circle-xmark me-2"></i>Không thể kết nối đến máy chủ.';
+        }
+    })
+    .finally(() => { btn.disabled = false; btn.innerHTML = orig; });
+}
+
+// ── Đặt lại cấu hình ──────────────────────────────────────────────────────
+function resetCks(provider, name) {
+    if (!confirm('Xoá toàn bộ cấu hình "' + name + '"?\nThao tác này không thể hoàn tác.')) return;
+
+    const fd = new FormData();
+    fd.append('nhaCungCap', provider);
+    fd.append('scope', _scope);
+
+    fetch('/ChuKySo/DatLaiCauHinh', {
+        method : 'POST',
+        headers: { 'RequestVerificationToken': _csrf },
+        body   : fd
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok) {
+            showToast('Đã xoá cấu hình ' + name, 'warning');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.error || 'Lỗi không xác định', 'danger');
+        }
+    })
+    .catch(() => showToast('Lỗi kết nối máy chủ', 'danger'));
+}
+
+// ── Eye toggle ────────────────────────────────────────────────────────────
+document.querySelectorAll('.btn-eye').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        const inp  = document.getElementById(this.dataset.target);
+        const icon = this.querySelector('i');
+        if (!inp) return;
+        inp.type = (inp.type === 'password') ? 'text' : 'password';
+        icon.className = (inp.type === 'password') ? 'fas fa-eye' : 'fas fa-eye-slash';
+    });
+});
+
+// ── Toast helper ──────────────────────────────────────────────────────────
+function showToast(msg, type, duration) {
+    type     = type     || 'info';
+    duration = duration || 3500;
+    let t = document.getElementById('__cks_toast__');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = '__cks_toast__';
+        t.className = 'toast-msg';
+        document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.className   = 'toast-msg toast-' + type + ' show';
+    clearTimeout(t._tid);
+    t._tid = setTimeout(function () { t.classList.remove('show'); }, duration);
+}
+
+// ── Upload / xoá ảnh chữ ký ──────────────────────────────────────────────
+(function () {
+    function showSigAlert(msg, type) {
+        const $box = $('#sigImgAlert');
+        const ic = type === 'success' ? 'fa-circle-check'
+                 : type === 'danger'  ? 'fa-circle-xmark'
+                 : 'fa-info-circle';
+        $box.removeClass('d-none alert-success alert-danger alert-info')
+            .addClass('alert-' + type)
+            .html('<i class="fas ' + ic + ' me-2"></i>' + msg);
+    }
+
+    function refreshPreview() {
+        const img = document.getElementById('sigImgPreview');
+        const empty = document.getElementById('sigImgEmpty');
+        // cache-bust
+        img.src = '/ChuKySo/AnhChuKy?scope=' + encodeURIComponent(_scope) + '&_t=' + Date.now();
+        img.style.display = '';
+        empty.style.display = 'none';
+    }
+
+    document.getElementById('btnUploadSig')?.addEventListener('click', function () {
+        const input = document.getElementById('sigImgFile');
+        const file  = input.files?.[0];
+        if (!file) { showSigAlert('Chưa chọn file', 'danger'); return; }
+        if (file.size > 500 * 1024) { showSigAlert('File quá lớn (≤500KB)', 'danger'); return; }
+
+        const fd = new FormData(document.getElementById('frmAnhChuKy'));
+        fetch('/ChuKySo/UploadAnhChuKy', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': _csrf },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) {
+                showSigAlert(res.message || 'Đã lưu', 'success');
+                showToast('Đã lưu ảnh chữ ký', 'success');
+                refreshPreview();
+                input.value = '';
+            } else {
+                showSigAlert(res.error || 'Lỗi', 'danger');
+            }
+        })
+        .catch(() => showSigAlert('Lỗi kết nối máy chủ', 'danger'));
+    });
+
+    document.getElementById('btnDelSig')?.addEventListener('click', function () {
+        if (!confirm('Xoá ảnh chữ ký hiện tại?')) return;
+        const fd = new FormData();
+        fd.append('scope', _scope);
+        fetch('/ChuKySo/XoaAnhChuKy', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': _csrf },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) {
+                showToast(res.message || 'Đã xoá', 'success');
+                document.getElementById('sigImgPreview').style.display = 'none';
+                document.getElementById('sigImgEmpty').style.display   = 'block';
+            } else {
+                showToast(res.error || 'Lỗi', 'danger');
+            }
+        })
+        .catch(() => showToast('Lỗi kết nối máy chủ', 'danger'));
+    });
+
+    // Preview tại load
+    document.getElementById('sigImgPreview')?.addEventListener('load', function () {
+        if (this.naturalWidth > 0)
+            document.getElementById('sigImgEmpty').style.display = 'none';
+    });
+})();
+</script>
+}

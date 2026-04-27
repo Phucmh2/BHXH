@@ -1,0 +1,225 @@
+is_global = true
+build_property.TargetFramework = net8.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = FHC.XMLCheckData.Web
+build_property.RootNamespace = FHC.XMLCheckData.Web
+build_property.ProjectDir = D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Web\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 8.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Web
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 8.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Account/ChangePassword.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxDaGFuZ2VQYXNzd29yZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Account/Login.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/CauHinh/Fields.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F1SGluaFxGaWVsZHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/CauHinh/StoredProc.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F1SGluaFxTdG9yZWRQcm9jLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ChuKySo/CauHinh.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2h1S3lTb1xDYXVIaW5oLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau01.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwMS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau02.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwMi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau03.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwMy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau04.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwNC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau05.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwNS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/Mau06.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xNYXUwNi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau01Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDFGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau01Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDFUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau02Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDJGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau02Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDJUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau03Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDNGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau03Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDNUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau04Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDRGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau04Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDRUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau05Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDVGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau05Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDVUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau06Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDZGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DanhMuc/_Mau06Table.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFuaE11Y1xfTWF1MDZUYWJsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/DonVi/ThongTinDonVi.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRG9uVmlcVGhvbmdUaW5Eb25WaS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Home/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Home/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Home/Welcome.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxXZWxjb21lLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/KetQua/ChiTiet.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcS2V0UXVhXENoaVRpZXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/KetQua/DataGrid.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcS2V0UXVhXERhdGFHcmlkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/KetQua/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcS2V0UXVhXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/LichSu/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGljaFN1XEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/MenuManager/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTWVudU1hbmFnZXJcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/QuanTriRules/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUXVhblRyaVJ1bGVzXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Shared/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Shared/_LoginLayout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9Mb2dpbkxheW91dC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Shared/_TablePanePartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9UYWJsZVBhbmVQYXJ0aWFsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ThongTu12/BaoCao02BH.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGhvbmdUdTEyXEJhb0NhbzAyQkguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ThongTu12/BieuMauBH.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGhvbmdUdTEyXEJpZXVNYXVCSC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ThongTu12/CauHinhField.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGhvbmdUdTEyXENhdUhpbmhGaWVsZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ThongTu12/KetXuatXml.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGhvbmdUdTEyXEtldFh1YXRYbWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/ThongTu12/LichSuPhien02BH.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGhvbmdUdTEyXExpY2hTdVBoaWVuMDJCSC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/User/Create.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXNlclxDcmVhdGUuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/User/Edit.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXNlclxFZGl0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/User/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXNlclxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Validator/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVmFsaWRhdG9yXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Validator/PreviewXml.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVmFsaWRhdG9yXFByZXZpZXdYbWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/00.Work/09.Project/AI/BHXH/src/QD4750Validator.Web/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-ggdzqd4rm2

@@ -1,0 +1,659 @@
+@using FHC.XMLCheckData.Core.Entities
+@using FHC.XMLCheckData.Core.Constants
+@model List<MenuGroup>
+@{
+    ViewData["Title"] = "Quản Lý Menu";
+    var allPerms = AppPermissions.All;
+}
+
+<div class="page-header d-flex justify-content-between align-items-start">
+    <div>
+        <h4><i class="fas fa-bars me-2"></i>Quản Lý Menu</h4>
+        <small class="text-muted">Sắp xếp, đổi tên, chọn icon và di chuyển menu giữa các nhóm</small>
+    </div>
+    <button class="btn btn-sm btn-success" id="btnAddGroup">
+        <i class="fas fa-plus me-1"></i>Thêm nhóm mới
+    </button>
+</div>
+
+<div class="alert alert-info py-2 small mb-3">
+    <i class="fas fa-arrows-alt me-1"></i>
+    Kéo <strong>☰</strong> để sắp xếp thứ tự nhóm. Kéo menu con sang nhóm khác để di chuyển.
+    Thay đổi có hiệu lực <strong>ngay lập tức</strong> sau khi thả.
+</div>
+
+<!-- ── Danh sách nhóm (sortable) ── -->
+<div id="groupList">
+@foreach (var group in Model)
+{
+    <div class="card shadow-sm mb-2 group-card" data-gid="@group.Id">
+        <div class="card-header d-flex align-items-center gap-2 py-2 px-3" style="cursor:default">
+            <!-- Drag handle nhóm -->
+            <span class="group-handle text-muted" style="cursor:grab;font-size:1.1rem" title="Kéo để sắp xếp">
+                <i class="fas fa-grip-vertical"></i>
+            </span>
+            <!-- Tên nhóm -->
+            <span class="fw-semibold small flex-grow-1">@group.Name</span>
+            <!-- Visibility badge -->
+            @if (!group.IsVisible)
+            {
+                <span class="badge bg-secondary">Ẩn</span>
+            }
+            <!-- Actions -->
+            <button class="btn btn-xs btn-outline-primary btn-edit-group ms-1"
+                    data-id="@group.Id" data-name="@group.Name"
+                    data-visible="@group.IsVisible.ToString().ToLower()"
+                    title="Sửa nhóm">
+                <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-xs btn-outline-danger btn-del-group ms-1"
+                    data-id="@group.Id" data-name="@group.Name"
+                    title="Xóa nhóm">
+                <i class="fas fa-trash"></i>
+            </button>
+            <button class="btn btn-xs btn-outline-success btn-add-item ms-1"
+                    data-gid="@group.Id" data-gname="@group.Name"
+                    title="Thêm menu con">
+                <i class="fas fa-plus"></i>
+            </button>
+            <!-- Toggle collapse -->
+            <button class="btn btn-xs btn-link text-muted ms-1 p-0"
+                    data-bs-toggle="collapse" data-bs-target="#gc_@group.Id">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+
+        <div class="collapse show" id="gc_@group.Id">
+            <div class="card-body p-0">
+                <ul class="item-list list-unstyled mb-0" data-gid="@group.Id">
+                @if (!group.Items.Any())
+                {
+                    <li class="text-muted small text-center py-3 empty-placeholder">
+                        <i class="fas fa-inbox me-1"></i>Chưa có menu con — kéo vào đây hoặc nhấn +
+                    </li>
+                }
+                @foreach (var item in group.Items)
+                {
+                    <li class="item-row d-flex align-items-center gap-2 px-3 py-2 border-top"
+                        data-id="@item.Id" data-gid="@group.Id" style="background:#fff">
+                        <span class="item-handle text-muted" style="cursor:grab" title="Kéo để sắp xếp / chuyển nhóm">
+                            <i class="fas fa-grip-vertical small"></i>
+                        </span>
+                        <span style="width:22px;text-align:center">
+                            <i class="@item.Icon small"></i>
+                        </span>
+                        <span class="small flex-grow-1">
+                            @item.Name
+                            @if (!item.IsVisible)
+                            { <span class="badge bg-secondary ms-1" style="font-size:.65rem">Ẩn</span> }
+                            @if (item.IsSubItem)
+                            { <span class="badge bg-light border text-muted ms-1" style="font-size:.65rem">sub</span> }
+                        </span>
+                        <code class="small text-muted">@item.Controller/@item.Action</code>
+                        @if (item.RequiredRole != null)
+                        { <span class="badge bg-danger" style="font-size:.65rem">@item.RequiredRole</span> }
+                        @if (item.RequiredPermission != null)
+                        { <span class="badge bg-warning text-dark" style="font-size:.65rem">@item.RequiredPermission</span> }
+                        <button class="btn btn-xs btn-outline-primary btn-edit-item"
+                                data-id="@item.Id"
+                                data-gid="@item.GroupId"
+                                data-name="@item.Name"
+                                data-icon="@item.Icon"
+                                data-ctrl="@item.Controller"
+                                data-action="@item.Action"
+                                data-visible="@item.IsVisible.ToString().ToLower()"
+                                data-sub="@item.IsSubItem.ToString().ToLower()"
+                                data-perm="@(item.RequiredPermission ?? "")"
+                                data-role="@(item.RequiredRole ?? "")"
+                                title="Sửa">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-xs btn-outline-danger btn-del-item"
+                                data-id="@item.Id" data-name="@item.Name" title="Xóa">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </li>
+                }
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+<!-- ═══════════════ MODAL: Nhóm ═══════════════ -->
+<div class="modal fade" id="groupModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0" id="groupModalTitle">
+                    <i class="fas fa-layer-group me-2"></i>Nhóm Menu
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="gId"/>
+                <div class="mb-3">
+                    <label class="form-label form-label-sm fw-semibold">Tên nhóm</label>
+                    <input type="text" id="gName" class="form-control form-control-sm"
+                           placeholder="VD: Kiểm Tra" maxlength="100"/>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="gVisible" checked/>
+                    <label class="form-check-label small" for="gVisible">Hiển thị trên sidebar</label>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Huỷ</button>
+                <button class="btn btn-sm btn-primary" id="btnSaveGroup">
+                    <i class="fas fa-save me-1"></i>Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ MODAL: Menu Item ═══════════════ -->
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0" id="itemModalTitle">
+                    <i class="fas fa-link me-2"></i>Menu Item
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="iId"/>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Nhóm <span class="text-danger">*</span></label>
+                        <select id="iGroupId" class="form-select form-select-sm">
+                            @foreach (var g in Model)
+                            {
+                                <option value="@g.Id">@g.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Tên hiển thị <span class="text-danger">*</span></label>
+                        <input type="text" id="iName" class="form-control form-control-sm" maxlength="100"/>
+                    </div>
+
+                    <!-- Icon picker -->
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Icon</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <div class="icon-preview-box border rounded d-flex align-items-center justify-content-center"
+                                 style="width:40px;height:40px;min-width:40px;background:#f8f9fa">
+                                <i id="iIconPreview" class="fas fa-circle text-muted"></i>
+                            </div>
+                            <input type="text" id="iIcon" class="form-control form-control-sm font-monospace"
+                                   placeholder="fas fa-circle"/>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" id="btnOpenIconPicker">
+                                <i class="fas fa-icons me-1"></i>Chọn icon
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Controller <span class="text-danger">*</span></label>
+                        <input type="text" id="iCtrl" class="form-control form-control-sm" placeholder="Home"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Action</label>
+                        <input type="text" id="iAction" class="form-control form-control-sm" placeholder="Index"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Yêu cầu Role</label>
+                        <select id="iRole" class="form-select form-select-sm">
+                            <option value="">— Không yêu cầu —</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="VALIDATOR">VALIDATOR</option>
+                            <option value="VIEWER">VIEWER</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label form-label-sm fw-semibold">Yêu cầu Quyền</label>
+                        <select id="iPerm" class="form-select form-select-sm">
+                            <option value="">— Không yêu cầu quyền cụ thể —</option>
+                            @foreach (var p in allPerms)
+                            {
+                                <option value="@p.Code"><i class="@p.Icon"></i> @p.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex flex-column gap-2 justify-content-end">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="iVisible" checked/>
+                            <label class="form-check-label small" for="iVisible">Hiển thị</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="iSubItem" checked/>
+                            <label class="form-check-label small" for="iSubItem">Kiểu sub (thụt lề)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Huỷ</button>
+                <button class="btn btn-sm btn-primary" id="btnSaveItem">
+                    <i class="fas fa-save me-1"></i>Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ MODAL: Icon Picker ═══════════════ -->
+<div class="modal fade" id="iconPickerModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-icons me-2"></i>Chọn Icon</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-2">
+                <div class="mb-2">
+                    <input type="text" id="iconSearch" class="form-control form-control-sm"
+                           placeholder="Tìm icon... (VD: hospital, file, lock)"/>
+                </div>
+                <ul class="nav nav-tabs nav-sm mb-2" id="iconTabs">
+                    <li class="nav-item"><a class="nav-link active py-1 px-2 small" data-cat="all">Tất cả</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="medical">Y tế</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="database">Database</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="file">Xử lý File</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="signature">Chữ ký số</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="ui">Giao diện</a></li>
+                    <li class="nav-item"><a class="nav-link py-1 px-2 small" data-cat="user">Người dùng</a></li>
+                </ul>
+                <div id="iconGrid" class="d-flex flex-wrap gap-1"
+                     style="max-height:420px;overflow-y:auto"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<!-- SortableJS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+.icon-btn {
+    width:72px; min-width:72px; height:72px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; border:1px solid #dee2e6; border-radius:6px; background:#fff;
+    cursor:pointer; transition:all .15s; padding:4px;
+}
+.icon-btn:hover { border-color:#1565C0; background:#e3f0ff; color:#1565C0; }
+.icon-btn.selected { border-color:#1565C0; background:#1565C0; color:#fff; }
+.icon-btn .icon-name { font-size:.62rem; text-align:center; line-height:1.1; word-break:break-all; max-width:100%; }
+.item-row { transition: background .1s; }
+.item-row:hover { background: #f8f9fa !important; }
+.sortable-ghost { opacity:.4; }
+.empty-placeholder { pointer-events:none; }
+</style>
+<script>
+(function () {
+    var csrf = $('input[name="__RequestVerificationToken"]').val();
+
+    // ── Icon catalog ──────────────────────────────────────────────────────────
+    var ICONS = {
+        medical: [
+            ['fas fa-hospital',            'Bệnh viện'],
+            ['fas fa-hospital-alt',         'BV phụ'],
+            ['fas fa-hospital-user',        'BV người dùng'],
+            ['fas fa-stethoscope',          'Ống nghe'],
+            ['fas fa-heartbeat',            'Nhịp tim'],
+            ['fas fa-heart',               'Tim'],
+            ['fas fa-pills',               'Viên thuốc'],
+            ['fas fa-syringe',             'Tiêm'],
+            ['fas fa-capsules',            'Viên nang'],
+            ['fas fa-notes-medical',       'Ghi chú y tế'],
+            ['fas fa-file-medical',        'File y tế'],
+            ['fas fa-file-medical-alt',    'File y tế 2'],
+            ['fas fa-user-md',             'Bác sĩ'],
+            ['fas fa-ambulance',           'Xe cấp cứu'],
+            ['fas fa-diagnoses',           'Chẩn đoán'],
+            ['fas fa-dna',                 'ADN'],
+            ['fas fa-first-aid',           'Sơ cứu'],
+            ['fas fa-hand-holding-medical','Cầm thuốc'],
+            ['fas fa-lungs',               'Phổi'],
+            ['fas fa-tooth',               'Răng'],
+            ['fas fa-x-ray',               'X-quang'],
+            ['fas fa-eye',                 'Mắt'],
+            ['fas fa-microscope',          'Kính hiển vi'],
+            ['fas fa-thermometer',         'Nhiệt kế'],
+            ['fas fa-procedures',          'Phòng mổ'],
+            ['fas fa-clinic-medical',      'Phòng khám'],
+            ['fas fa-brain',               'Não'],
+            ['fas fa-virus',               'Virus'],
+            ['fas fa-bacteria',            'Vi khuẩn'],
+            ['fas fa-prescription',        'Đơn thuốc'],
+        ],
+        database: [
+            ['fas fa-database',        'Cơ sở dữ liệu'],
+            ['fas fa-server',          'Máy chủ'],
+            ['fas fa-hdd',             'Ổ cứng'],
+            ['fas fa-cloud',           'Cloud'],
+            ['fas fa-cloud-upload-alt','Upload cloud'],
+            ['fas fa-cloud-download-alt','Download cloud'],
+            ['fas fa-table',           'Bảng dữ liệu'],
+            ['fas fa-th',              'Lưới'],
+            ['fas fa-cubes',           'Khối'],
+            ['fas fa-cube',            'Khối đơn'],
+            ['fas fa-archive',         'Lưu trữ'],
+            ['fas fa-layer-group',     'Tầng'],
+            ['fas fa-boxes',           'Hộp nhiều'],
+            ['fas fa-box',             'Hộp đơn'],
+            ['fas fa-network-wired',   'Mạng'],
+            ['fas fa-sitemap',         'Sơ đồ'],
+            ['fas fa-project-diagram', 'Biểu đồ dự án'],
+            ['fas fa-code',            'Mã nguồn'],
+            ['fas fa-terminal',        'Terminal'],
+            ['fas fa-stream',          'Luồng dữ liệu'],
+        ],
+        file: [
+            ['fas fa-file',            'File'],
+            ['fas fa-file-alt',        'File văn bản'],
+            ['fas fa-file-excel',      'Excel'],
+            ['fas fa-file-pdf',        'PDF'],
+            ['fas fa-file-word',       'Word'],
+            ['fas fa-file-code',       'XML/Code'],
+            ['fas fa-file-export',     'Xuất file'],
+            ['fas fa-file-import',     'Nhập file'],
+            ['fas fa-file-upload',     'Upload file'],
+            ['fas fa-file-download',   'Download file'],
+            ['fas fa-file-csv',        'CSV'],
+            ['fas fa-file-archive',    'File nén'],
+            ['fas fa-file-signature',  'File ký'],
+            ['fas fa-folder',          'Thư mục'],
+            ['fas fa-folder-open',     'Thư mục mở'],
+            ['fas fa-folder-plus',     'Thêm thư mục'],
+            ['fas fa-copy',            'Sao chép'],
+            ['fas fa-paste',           'Dán'],
+            ['fas fa-upload',          'Tải lên'],
+            ['fas fa-download',        'Tải về'],
+            ['fas fa-compress',        'Nén'],
+            ['fas fa-expand',          'Giải nén'],
+        ],
+        signature: [
+            ['fas fa-signature',       'Chữ ký'],
+            ['fas fa-certificate',     'Chứng chỉ'],
+            ['fas fa-lock',            'Khóa'],
+            ['fas fa-lock-open',       'Mở khóa'],
+            ['fas fa-shield-alt',      'Bảo mật'],
+            ['fas fa-key',             'Chìa khóa'],
+            ['fas fa-fingerprint',     'Vân tay'],
+            ['fas fa-stamp',           'Con dấu'],
+            ['fas fa-pen-fancy',       'Bút ký'],
+            ['fas fa-id-card',         'Thẻ ID'],
+            ['fas fa-id-badge',        'Huy hiệu'],
+            ['fas fa-user-shield',     'Người dùng bảo mật'],
+            ['fas fa-qrcode',          'QR Code'],
+            ['fas fa-barcode',         'Barcode'],
+            ['fas fa-user-lock',       'Khóa tài khoản'],
+            ['fas fa-file-signature',  'Ký file'],
+            ['fas fa-shield-virus',    'Chống virus'],
+            ['fas fa-encrypt',         'Mã hóa'],
+            ['fas fa-user-secret',     'Bí mật'],
+            ['fas fa-check-circle',    'Xác nhận'],
+        ],
+        ui: [
+            ['fas fa-tachometer-alt',  'Dashboard'],
+            ['fas fa-chart-bar',       'Biểu đồ cột'],
+            ['fas fa-chart-pie',       'Biểu đồ tròn'],
+            ['fas fa-chart-line',      'Biểu đồ đường'],
+            ['fas fa-home',            'Trang chủ'],
+            ['fas fa-cogs',            'Cài đặt'],
+            ['fas fa-sliders-h',       'Thanh trượt'],
+            ['fas fa-tools',           'Công cụ'],
+            ['fas fa-wrench',          'Cờ lê'],
+            ['fas fa-history',         'Lịch sử'],
+            ['fas fa-clock',           'Thời gian'],
+            ['fas fa-calendar',        'Lịch'],
+            ['fas fa-search',          'Tìm kiếm'],
+            ['fas fa-filter',          'Lọc'],
+            ['fas fa-list',            'Danh sách'],
+            ['fas fa-th-large',        'Lưới lớn'],
+            ['fas fa-bars',            'Menu'],
+            ['fas fa-bell',            'Thông báo'],
+            ['fas fa-star',            'Ngôi sao'],
+            ['fas fa-bookmark',        'Đánh dấu'],
+            ['fas fa-play-circle',     'Chạy'],
+            ['fas fa-code-branch',     'Nhánh'],
+            ['fas fa-tasks',           'Nhiệm vụ'],
+            ['fas fa-clipboard-list',  'Danh sách clipboard'],
+        ],
+        user: [
+            ['fas fa-user',            'Người dùng'],
+            ['fas fa-users',           'Nhóm người dùng'],
+            ['fas fa-user-cog',        'Cài đặt người dùng'],
+            ['fas fa-users-cog',       'Cài đặt nhóm'],
+            ['fas fa-user-plus',       'Thêm người dùng'],
+            ['fas fa-user-check',      'Xác nhận người dùng'],
+            ['fas fa-user-tie',        'Người dùng doanh nghiệp'],
+            ['fas fa-user-md',         'Bác sĩ'],
+            ['fas fa-building',        'Tòa nhà'],
+            ['fas fa-handshake',       'Bắt tay'],
+            ['fas fa-address-card',    'Thẻ địa chỉ'],
+            ['fas fa-id-card',         'Thẻ ID'],
+            ['fas fa-crown',           'Quản trị'],
+            ['fas fa-people-arrows',   'Người dùng tương tác'],
+        ]
+    };
+
+    // Gộp tất cả icon
+    ICONS.all = Object.values(ICONS).reduce((acc, arr) => acc.concat(arr), []);
+
+    // ── Render icon grid ──────────────────────────────────────────────────────
+    var currentCat = 'all';
+
+    function renderIconGrid(cat, query) {
+        var list = ICONS[cat] || ICONS.all;
+        if (query) {
+            var q = query.toLowerCase();
+            list = ICONS.all.filter(function(ic) {
+                return ic[0].toLowerCase().includes(q) || ic[1].toLowerCase().includes(q);
+            });
+        }
+        var $grid = $('#iconGrid').empty();
+        $.each(list, function(_, ic) {
+            var css = ic[0], name = ic[1];
+            $('<button type="button" class="icon-btn" title="' + css + '">')
+                .append('<i class="' + css + ' fa-lg"></i>')
+                .append('<span class="icon-name">' + name + '</span>')
+                .attr('data-css', css)
+                .appendTo($grid);
+        });
+    }
+
+    $('#iconTabs').on('click', 'a[data-cat]', function(e) {
+        e.preventDefault();
+        $('#iconTabs .nav-link').removeClass('active');
+        $(this).addClass('active');
+        currentCat = $(this).data('cat');
+        $('#iconSearch').val('');
+        renderIconGrid(currentCat, '');
+    });
+
+    $('#iconSearch').on('input', function() {
+        var q = $(this).val().trim();
+        renderIconGrid(currentCat, q);
+    });
+
+    // Chọn icon
+    $('#iconGrid').on('click', '.icon-btn', function() {
+        var css = $(this).data('css');
+        $('#iIcon').val(css);
+        $('#iIconPreview').attr('class', css);
+        bootstrap.Modal.getInstance(document.getElementById('iconPickerModal')).hide();
+    });
+
+    $('#btnOpenIconPicker').on('click', function() {
+        renderIconGrid('all', '');
+        new bootstrap.Modal(document.getElementById('iconPickerModal')).show();
+    });
+
+    // Sync icon preview khi gõ tay
+    $('#iIcon').on('input', function() {
+        $('#iIconPreview').attr('class', $(this).val().trim() || 'fas fa-circle text-muted');
+    });
+
+    // ── Group modal ───────────────────────────────────────────────────────────
+    var $groupModal = new bootstrap.Modal(document.getElementById('groupModal'));
+
+    $('#btnAddGroup').on('click', function() {
+        $('#groupModalTitle').html('<i class="fas fa-plus me-2"></i>Thêm Nhóm Mới');
+        $('#gId').val('0');
+        $('#gName').val('');
+        $('#gVisible').prop('checked', true);
+        $groupModal.show();
+    });
+
+    $(document).on('click', '.btn-edit-group', function() {
+        var $b = $(this);
+        $('#groupModalTitle').html('<i class="fas fa-edit me-2"></i>Sửa Nhóm');
+        $('#gId').val($b.data('id'));
+        $('#gName').val($b.data('name'));
+        $('#gVisible').prop('checked', $b.data('visible') === true || $b.data('visible') === 'true');
+        $groupModal.show();
+    });
+
+    $('#btnSaveGroup').on('click', function() {
+        var $btn = $(this).prop('disabled', true);
+        $.post('@Url.Action("SaveGroup", "MenuManager")', {
+            __RequestVerificationToken: csrf,
+            id: $('#gId').val(),
+            name: $('#gName').val(),
+            isVisible: $('#gVisible').is(':checked')
+        }).done(function(r) {
+            if (r.ok) location.reload();
+            else alert(r.error);
+        }).fail(function() { alert('Lỗi kết nối.'); })
+          .always(function() { $btn.prop('disabled', false); });
+    });
+
+    $(document).on('click', '.btn-del-group', function() {
+        var id = $(this).data('id'), name = $(this).data('name');
+        if (!confirm('Xóa nhóm "' + name + '"?')) return;
+        $.post('@Url.Action("DeleteGroup", "MenuManager")', {
+            __RequestVerificationToken: csrf, id: id
+        }).done(function(r) {
+            if (r.ok) location.reload(); else alert(r.error);
+        });
+    });
+
+    // ── Item modal ────────────────────────────────────────────────────────────
+    var $itemModal = new bootstrap.Modal(document.getElementById('itemModal'));
+
+    $(document).on('click', '.btn-add-item', function() {
+        var $b = $(this);
+        $('#itemModalTitle').html('<i class="fas fa-plus me-2"></i>Thêm Menu Con');
+        $('#iId').val('0');
+        $('#iGroupId').val($b.data('gid'));
+        $('#iName').val('');
+        $('#iIcon').val('fas fa-circle'); $('#iIconPreview').attr('class', 'fas fa-circle text-muted');
+        $('#iCtrl').val(''); $('#iAction').val('Index');
+        $('#iRole').val(''); $('#iPerm').val('');
+        $('#iVisible').prop('checked', true); $('#iSubItem').prop('checked', true);
+        $itemModal.show();
+    });
+
+    $(document).on('click', '.btn-edit-item', function() {
+        var $b = $(this);
+        $('#itemModalTitle').html('<i class="fas fa-edit me-2"></i>Sửa Menu');
+        $('#iId').val($b.data('id'));
+        $('#iGroupId').val($b.data('gid'));
+        $('#iName').val($b.data('name'));
+        var icon = $b.data('icon') || 'fas fa-circle';
+        $('#iIcon').val(icon); $('#iIconPreview').attr('class', icon);
+        $('#iCtrl').val($b.data('ctrl')); $('#iAction').val($b.data('action'));
+        $('#iRole').val($b.data('role') || '');
+        $('#iPerm').val($b.data('perm') || '');
+        $('#iVisible').prop('checked', $b.data('visible') === true || $b.data('visible') === 'true');
+        $('#iSubItem').prop('checked', $b.data('sub') === true || $b.data('sub') === 'true');
+        $itemModal.show();
+    });
+
+    $('#btnSaveItem').on('click', function() {
+        var $btn = $(this).prop('disabled', true);
+        $.post('@Url.Action("SaveItem", "MenuManager")', {
+            __RequestVerificationToken: csrf,
+            id: $('#iId').val(),
+            groupId: $('#iGroupId').val(),
+            name: $('#iName').val(),
+            icon: $('#iIcon').val(),
+            controller: $('#iCtrl').val(),
+            action: $('#iAction').val(),
+            isVisible: $('#iVisible').is(':checked'),
+            isSubItem: $('#iSubItem').is(':checked'),
+            requiredRole: $('#iRole').val() || null,
+            requiredPermission: $('#iPerm').val() || null
+        }).done(function(r) {
+            if (r.ok) location.reload(); else alert(r.error);
+        }).fail(function() { alert('Lỗi kết nối.'); })
+          .always(function() { $btn.prop('disabled', false); });
+    });
+
+    $(document).on('click', '.btn-del-item', function() {
+        if (!confirm('Xóa menu "' + $(this).data('name') + '"?')) return;
+        $.post('@Url.Action("DeleteItem", "MenuManager")', {
+            __RequestVerificationToken: csrf, id: $(this).data('id')
+        }).done(function(r) {
+            if (r.ok) location.reload(); else alert(r.error);
+        });
+    });
+
+    // ── SortableJS — Groups ───────────────────────────────────────────────────
+    Sortable.create(document.getElementById('groupList'), {
+        handle: '.group-handle',
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        onEnd: function() {
+            var orders = [];
+            $('#groupList .group-card').each(function(i) {
+                orders.push({ Id: parseInt($(this).data('gid')), Order: (i + 1) * 10 });
+            });
+            $.ajax({
+                url: '@Url.Action("ReorderGroups", "MenuManager")',
+                type: 'POST',
+                contentType: 'application/json',
+                headers: { 'RequestVerificationToken': csrf },
+                data: JSON.stringify(orders)
+            });
+        }
+    });
+
+    // ── SortableJS — Items (cross-group drag) ─────────────────────────────────
+    document.querySelectorAll('.item-list').forEach(function(el) {
+        Sortable.create(el, {
+            group:      'menu-items',
+            handle:     '.item-handle',
+            animation:  150,
+            ghostClass: 'sortable-ghost',
+            onEnd: function(evt) {
+                // Sau khi drag xong, thu thập lại toàn bộ items + groupId mới
+                var payload = [];
+                document.querySelectorAll('.item-list').forEach(function(ul) {
+                    var gid = parseInt(ul.dataset.gid);
+                    ul.querySelectorAll('.item-row').forEach(function(li, idx) {
+                        payload.push({ Id: parseInt(li.dataset.id), GroupId: gid, Order: (idx + 1) * 10 });
+                    });
+                });
+                $.ajax({
+                    url: '@Url.Action("ReorderItems", "MenuManager")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    headers: { 'RequestVerificationToken': csrf },
+                    data: JSON.stringify(payload)
+                }).done(function(r) {
+                    if (!r.ok) alert('Lỗi lưu thứ tự: ' + r.error);
+                });
+            }
+        });
+    });
+
+}());
+</script>
+}

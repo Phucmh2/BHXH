@@ -1,0 +1,600 @@
+@model FHC.XMLCheckData.Web.Controllers.BieuMauBHViewModel
+@{
+    ViewData["Title"] = Model.TieuDe;
+    var iconCls = Model.MauType == "02BH" ? "fas fa-file-medical-alt" : "fas fa-file-invoice-dollar";
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="@iconCls me-2"></i>@Model.TieuDe</h4>
+        @* <small class="text-muted">
+            Nguồn dữ liệu: Stored Procedure —
+            tham số <code>@@TuNgay</code>, <code>@@DenNgay</code>
+        </small> *@
+    </div>
+</div>
+
+@* ── Bộ lọc + cấu hình SP ──────────────────────────────────── *@
+<div class="card shadow-sm mb-2">
+    <div class="card-body py-2 px-3">
+        <form id="filterForm" autocomplete="off" onsubmit="return false;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="mauType" value="@Model.MauType"/>
+
+            <div class="row g-2 align-items-end flex-nowrap">
+
+                <div class="col-auto" style="min-width:160px">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Từ ngày <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" name="tuNgay" id="tuNgay"
+                           class="form-control form-control-sm" required/>
+                </div>
+
+                <div class="col-auto" style="min-width:160px">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Đến ngày <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" name="denNgay" id="denNgay"
+                           class="form-control form-control-sm" required/>
+                </div>
+
+                <div class="col-auto">
+                    <button type="button" class="btn btn-primary btn-sm text-nowrap"
+                            id="btnLoad" onclick="loadData()">
+                        <i class="fas fa-search me-1"></i>Xem dữ liệu
+                    </button>
+                </div>
+
+                @* Ký số + Xuất XML *@
+                <div class="col-auto d-flex align-items-center gap-3 ms-auto">
+                    <div class="card border-0 bg-light px-3 py-2 mb-0">
+                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                            <input class="form-check-input mt-0" type="checkbox"
+                                   name="kySo" id="kySo" role="switch" checked/>
+                            <label class="form-check-label small fw-semibold mb-0" for="kySo">
+                                <i class="fas fa-signature me-1 text-primary"></i>Ký số
+                            </label>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-success btn-sm text-nowrap"
+                            id="btnXuat" onclick="xuatXml()" disabled>
+                        <i class="fas fa-download me-2"></i>Xuất file XML
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Ký số info *@
+<div id="kySoInfo" class="mb-2 d-none">
+    <div id="kySoLoading" class="alert alert-secondary py-2 small d-none">
+        <span class="spinner-border spinner-border-sm me-1"></span>Đang kiểm tra cấu hình chữ ký số…
+    </div>
+    <div id="kySoActive" class="alert py-2 small d-none"
+         style="background:#e8f5e9;border-color:#a5d6a7;color:#1b5e20">
+        <i class="fas fa-circle-check me-1" style="color:#2e7d32"></i>
+        <strong>CKS đang dùng:</strong>
+        <i id="kySoIcon" class="ms-1 me-1"></i>
+        <strong id="kySoName"></strong>
+    </div>
+    <div id="kySoWarning" class="alert alert-warning py-2 small d-none">
+        <i class="fas fa-triangle-exclamation me-1"></i>
+        <strong>Chưa thiết lập CKS đang dùng.</strong>
+        Vui lòng vào
+        <a href="/ChuKySo/CauHinh" target="_blank" class="alert-link">Quản Trị → Chữ Ký Số</a>
+        để cấu hình và kích hoạt.
+    </div>
+</div>
+
+@* ── Kết quả kết xuất ──────────────────────────────── *@
+<div id="resultSection" class="d-none mb-3">
+    <div class="card shadow-sm border-success">
+        <div class="card-header py-2 d-flex align-items-center" style="background:#e8f5e9;border-bottom-color:#a5d6a7">
+            <i class="fas fa-circle-check me-2" style="color:#1b5e20"></i>
+            <strong style="color:#1b5e20">Kết quả</strong>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto py-0"
+                    id="btnCloseResult" title="Ẩn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="card-body py-3">
+            <div class="row g-2">
+                <div class="col-auto">
+                    <i class="fas fa-circle-check text-success me-1"></i>
+                    <strong>Số dòng:</strong>
+                    <span id="resImport" class="ms-1"></span>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-circle-check text-success me-1"></i>
+                    <strong>XML:</strong>
+                    <a id="resXmlLink" href="#" class="ms-1 text-decoration-none">
+                        <i class="fas fa-download me-1"></i><span id="resXmlName"></span>
+                    </a>
+                    <span id="resXmlSize" class="text-muted small ms-1"></span>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-folder-open text-secondary me-1"></i>
+                    <span class="text-muted small">Phiên kết xuất:</span>
+                    <strong>#<span id="resPhienId"></span></strong>
+                </div>
+                <div id="resKyRow" class="col-12 mt-1 d-none">
+                    <i id="resKyIcon" class="fas fa-shield-alt me-1"></i>
+                    <strong>Ký số:</strong>
+                    <span id="resKyMsg" class="ms-1"></span>
+                    <a id="resKyLink" href="#" class="ms-2 text-decoration-none d-none">
+                        <i class="fas fa-download me-1"></i><span id="resKyName"></span>
+                    </a>
+                </div>
+            </div>
+
+            <hr class="my-3"/>
+
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-paper-plane text-primary"></i>
+                <strong>Gửi giám định</strong>
+                <span class="text-muted small">(cổng BHXH — TT12)</span>
+                <span id="resGdStatus" class="badge bg-secondary ms-2 d-none"></span>
+            </div>
+            <div class="mt-2">
+                <button type="button" class="btn btn-primary btn-sm" id="btnGuiGiamDinh" disabled>
+                    <i class="fas fa-paper-plane me-1"></i>Gửi giám định
+                </button>
+                <span id="resGdMsg" class="small ms-2"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Cấu hình Stored Procedure ─────────────────────────────── *@
+<div class="card shadow-sm mb-3">
+    <div class="card-header py-2 bg-light d-flex align-items-center">
+        <i class="fas fa-cog me-2 text-secondary"></i>
+        <span class="fw-semibold small">Cấu hình Stored Procedure — Mẫu @Model.MauType</span>
+        <button type="button" class="btn btn-link btn-sm ms-auto p-0 text-decoration-none"
+                data-bs-toggle="collapse" data-bs-target="#spCfgBody"
+                aria-expanded="false" aria-controls="spCfgBody">
+            <i class="fas fa-chevron-down me-1"></i>Mở / Đóng
+        </button>
+    </div>
+    <div class="collapse" id="spCfgBody">
+        <div class="card-body py-3">
+            <form id="spForm" autocomplete="off" onsubmit="return false;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="mauType" value="@Model.MauType"/>
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">
+                            Tên Stored Procedure <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="tenSP" id="tenSP"
+                               class="form-control form-control-sm font-monospace"
+                               value="@Model.TenSP"
+                               placeholder="vd: sp_export_bieu_mau_01bh" required/>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Ghi chú</label>
+                        <input type="text" name="moTa" id="moTaSP"
+                               class="form-control form-control-sm"
+                               value="@Model.MoTaSP"
+                               placeholder="Mô tả ngắn về SP"/>
+                    </div>
+                    <div class="col-md-2 d-flex gap-1">
+                        <button type="button" class="btn btn-primary btn-sm flex-fill"
+                                onclick="saveSP()">
+                            <i class="fas fa-save me-1"></i>Lưu
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm flex-fill"
+                                onclick="testSP()">
+                            <i class="fas fa-vial me-1"></i>Test
+                        </button>
+                    </div>
+                </div>
+                <div class="form-text mt-2">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Stored Procedure sẽ được gọi với 2 tham số <code>@@TuNgay</code>,
+                    <code>@@DenNgay</code> kiểu <strong>DATE</strong>, dùng connection string
+                    nguồn dữ liệu cấu hình tại
+                    <a href="/CauHinh/StoredProc" target="_blank">Quản Trị → Cấu Hình SP</a>.
+                </div>
+                <div id="spAlert" class="alert d-none mt-2 py-2 small"></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@* ── Lưới dữ liệu (full height đến đáy trang) ──────────── *@
+<div class="card shadow-sm" id="gridCard">
+    <div class="card-header d-flex justify-content-between align-items-center py-2 flex-shrink-0">
+        <span class="small">
+            <i class="fas fa-table me-2"></i>Dữ liệu biểu mẫu
+        </span>
+        <span id="badgeCount" class="badge bg-secondary">0 dòng</span>
+    </div>
+    <div class="card-body p-0 d-flex flex-column" style="min-height:0">
+        <div id="gridLoading" class="text-center py-4 d-none">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted small">Đang gọi Stored Procedure…</p>
+        </div>
+        <div id="gridError" class="alert alert-danger m-3 d-none" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span id="gridErrorMsg"></span>
+        </div>
+        <div id="gridEmpty" class="text-center py-5 text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+            <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i>
+            <p class="mb-0 small">Chọn Từ ngày / Đến ngày, sau đó nhấn <strong>Xem dữ liệu</strong>.</p>
+        </div>
+        <div id="gridWrap" class="d-none flex-grow-1" style="min-height:0">
+            <table id="bmTable" class="table table-sm table-hover dm-table w-100 mb-0"
+                   style="font-size:.82rem"></table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+#bmTable_wrapper .dataTables_scrollHead,
+#bmTable_wrapper .dataTables_scrollBody { width: 100% !important; }
+#bmTable_wrapper table.dataTable       { table-layout: auto !important; }
+#bmTable_wrapper table.dataTable thead th { white-space: nowrap; }
+
+/* ── Full-height page layout ─────────────────────────────────────
+   Cho phép card grid giãn xuống đáy viewport.
+   .app-content (chứa page) phải là flex column với height fit viewport.
+------------------------------------------------------------------ */
+.app-content:has(#gridCard) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--header-h, 56px));
+}
+#gridCard {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;   /* quan trọng để flex child không tràn */
+}
+#bmTable_wrapper            { display:flex; flex-direction:column; height:100%; }
+#bmTable_wrapper .dataTables_scroll { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+#bmTable_wrapper .dataTables_scrollBody { flex:1 1 auto; min-height:0; }
+</style>
+<script>
+(function () {
+    const MAU_TYPE  = '@Model.MauType';
+    const FIELDS    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Model.Fields.Select(f => new { key = f.Key, label = f.Label })));
+    const CSRF      = document.querySelector('[name="__RequestVerificationToken"]').value;
+    let   dtInst    = null;
+    let   lastRows  = null;   // giữ lại dữ liệu cho lần xuất XML kế tiếp
+
+    /* ── Ký số toggle (dùng chung với trang Kết Xuất XML) ──────────── */
+    // Kích hoạt ngay khi trang load (vì checkbox mặc định bật)
+    $(document).ready(function () {
+        if (document.getElementById('kySo').checked) {
+            $('#kySo').trigger('change');
+        }
+    });
+
+    $('#kySo').on('change', function () {
+        const on = this.checked;
+        $('#kySoInfo').toggleClass('d-none', !on);
+        if (!on) return;
+
+        $('#kySoActive, #kySoWarning').addClass('d-none');
+        $('#kySoLoading').removeClass('d-none');
+
+        fetch('/ChuKySo/ActiveProviderInfo', { method: 'GET' })
+            .then(r => r.json())
+            .then(res => {
+                $('#kySoLoading').addClass('d-none');
+                if (res.active) {
+                    $('#kySoIcon').attr('class', res.icon + ' me-1').css('color', res.color);
+                    $('#kySoName').text(res.name).css('color', res.color);
+                    $('#kySoActive').removeClass('d-none');
+                } else {
+                    $('#kySoWarning').removeClass('d-none');
+                }
+            })
+            .catch(() => {
+                $('#kySoLoading').addClass('d-none');
+                $('#kySoWarning').removeClass('d-none');
+            });
+    });
+
+    /* ── Load dữ liệu ──────────────────────────────────────────────── */
+    window.loadData = function () {
+        const tu  = $('#tuNgay').val();
+        const den = $('#denNgay').val();
+        if (!tu || !den) { toast('Vui lòng chọn Từ ngày và Đến ngày', 'warning'); return; }
+        if (den < tu)    { toast('Đến ngày phải ≥ Từ ngày', 'warning'); return; }
+
+        const $btn = $('#btnLoad'); const orig = $btn.html();
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Đang tải...');
+
+        $('#gridEmpty, #gridWrap').addClass('d-none');
+        $('#gridError').addClass('d-none');
+        $('#gridLoading').removeClass('d-none');
+        $('#btnXuat').prop('disabled', true);
+
+        const fd = new FormData();
+        fd.append('mauType', MAU_TYPE);
+        fd.append('tuNgay',  tu);
+        fd.append('denNgay', den);
+
+        fetch('/ThongTu12/LoadDataBieuMau', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            $('#gridLoading').addClass('d-none');
+            if (!res.ok) { showGridError(res.error || 'Không load được dữ liệu.'); return; }
+
+            lastRows = res.rows;
+            renderGrid(res.rows, res.total);
+            $('#btnXuat').prop('disabled', res.total === 0);
+            toast(`Đã load ${res.total} dòng từ ${res.spName}`, 'success');
+        })
+        .catch(() => { $('#gridLoading').addClass('d-none'); showGridError('Lỗi kết nối máy chủ'); })
+        .finally(() => $btn.prop('disabled', false).html(orig));
+    };
+
+    function showGridError(msg) {
+        $('#gridErrorMsg').text(msg);
+        $('#gridError').removeClass('d-none');
+        $('#gridEmpty, #gridWrap').addClass('d-none');
+        $('#badgeCount').text('0 dòng').removeClass('bg-success').addClass('bg-secondary');
+    }
+
+    function renderGrid(rows, total) {
+        if (dtInst) { dtInst.destroy(); dtInst = null; }
+
+        const $tbl = $('#bmTable'); $tbl.empty();
+        const $thead = $('<thead class="table-header"></thead>');
+        const $trH   = $('<tr></tr>').append('<th style="width:48px">#</th>');
+        FIELDS.forEach(f => $trH.append($('<th></th>').text(f.label + ' (' + f.key + ')')));
+        $thead.append($trH); $tbl.append($thead);
+
+        const $tbody = $('<tbody></tbody>');
+        rows.forEach((row, i) => {
+            const $tr = $('<tr></tr>').append($('<td class="text-center text-muted"></td>').text(i + 1));
+            row.forEach(v => $tr.append($('<td></td>').text(v)));
+            $tbody.append($tr);
+        });
+        $tbl.append($tbody);
+
+        $('#gridEmpty').addClass('d-none');
+        $('#gridWrap').removeClass('d-none');
+        $('#badgeCount').text(total + ' dòng')
+            .removeClass('bg-secondary').addClass(total > 0 ? 'bg-success' : 'bg-secondary');
+
+        // Tính chiều cao scrollY động: viewport - offset top grid - ước lượng
+        // chiều cao của DataTables controls (header table + info + pagination + length menu)
+        function computeScrollY() {
+            const gridWrap = document.getElementById('gridWrap');
+            if (!gridWrap) return 400;
+            const top = gridWrap.getBoundingClientRect().top;
+            // 120 px dự trữ cho info/pagination/length-menu + padding
+            const h = Math.max(240, window.innerHeight - top - 120);
+            return h + 'px';
+        }
+
+        dtInst = $tbl.DataTable({
+            scrollX: true, scrollY: computeScrollY(), scrollCollapse: true,
+            paging: true, pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Tất cả']],
+            autoWidth: false,
+            language: {
+                search: 'Tìm:', lengthMenu: 'Hiển thị _MENU_ dòng',
+                info: 'Dòng _START_–_END_ / _TOTAL_',
+                infoEmpty: 'Không có dữ liệu', infoFiltered: '(lọc từ _MAX_ dòng)',
+                paginate: { first: '«', last: '»', next: '›', previous: '‹' },
+                zeroRecords: 'Không tìm thấy dữ liệu', emptyTable: 'Không có dữ liệu'
+            },
+            columnDefs: [{ targets: 0, orderable: false, searchable: false, className: 'text-center text-muted' }],
+            initComplete: function () {
+                const api = this.api();
+                api.columns.adjust();
+                setTimeout(() => api.columns.adjust(), 60);
+            }
+        });
+
+        // Resize → cập nhật cả width cột và height scroll body
+        $(window).off('resize.bmDT').on('resize.bmDT', function () {
+            if (!dtInst) return;
+            const newY = computeScrollY();
+            const $body = $('#bmTable_wrapper .dataTables_scrollBody');
+            if ($body.length) $body.css('max-height', newY).css('height', newY);
+            dtInst.columns.adjust();
+        });
+    }
+
+    /* ── Xuất XML — lưu server + hiện panel kết quả ──────────────── */
+    window.xuatXml = function () {
+        const tu  = $('#tuNgay').val();
+        const den = $('#denNgay').val();
+        if (!tu || !den) { toast('Vui lòng chọn Từ ngày / Đến ngày', 'warning'); return; }
+
+        const $btn = $('#btnXuat'); const orig = $btn.html();
+        $btn.prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý...');
+        $('#resultSection').addClass('d-none');
+
+        const fd = new FormData();
+        fd.append('mauType', MAU_TYPE);
+        fd.append('tuNgay',  tu);
+        fd.append('denNgay', den);
+        fd.append('kySo',    $('#kySo').is(':checked'));
+        fd.append('__RequestVerificationToken', CSRF);
+
+        fetch('/ThongTu12/XuatXmlBieuMau', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            body: fd
+        })
+        .then(r => r.json().catch(() => ({ ok:false, error:'Phản hồi không hợp lệ từ máy chủ.' })))
+        .then(res => {
+            if (!res.ok) { toast(res.error || 'Xuất XML thất bại', 'danger', 6000); return; }
+            renderResult(res);
+            toast('Đã xuất file XML', 'success');
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'))
+        .finally(() => $btn.prop('disabled', false).html(orig));
+    };
+
+    /* ── Render panel Kết quả ─────────────────────────────────────── */
+    function renderResult(res) {
+        const total = res.soDong || 0;
+        $('#resImport').text(total + ' dòng');
+
+        $('#resXmlLink').attr('href', res.xml.url);
+        $('#resXmlName').text(res.xml.fileName);
+        $('#resXmlSize').text('(' + formatBytes(res.xml.size) + ')');
+        $('#resPhienId').text(res.phienId);
+
+        const $kyRow = $('#resKyRow');
+        if (res.ky) {
+            $kyRow.removeClass('d-none');
+            if (res.ky.ok) {
+                $('#resKyIcon').attr('class', 'fas fa-shield-halved text-success me-1');
+                $('#resKyMsg').text('Ký số thành công —').removeClass('text-danger').addClass('text-success');
+                $('#resKyLink').attr('href', res.ky.url).removeClass('d-none');
+                $('#resKyName').text(res.ky.fileName);
+                $('#btnGuiGiamDinh').prop('disabled', false).data('phienId', res.phienId);
+            } else {
+                $('#resKyIcon').attr('class', 'fas fa-shield-halved text-danger me-1');
+                $('#resKyMsg').text('Ký số lỗi: ' + (res.ky.message || ''))
+                              .removeClass('text-success').addClass('text-danger');
+                $('#resKyLink').addClass('d-none');
+                $('#btnGuiGiamDinh').prop('disabled', true);
+            }
+        } else {
+            $kyRow.addClass('d-none');
+            $('#btnGuiGiamDinh').prop('disabled', true);
+        }
+
+        $('#resGdStatus').addClass('d-none');
+        $('#resGdMsg').text('');
+        $('#resultSection').removeClass('d-none');
+        $('#resultSection')[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function formatBytes(b) {
+        if (b == null) return '';
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    /* ── Đóng panel kết quả ─────────────────────────────────── */
+    $(document).on('click', '#btnCloseResult', function () {
+        $('#resultSection').addClass('d-none');
+    });
+
+    /* ── Gửi giám định (reuse endpoint cổng BHXH) ───────────── */
+    $(document).on('click', '#btnGuiGiamDinh', function () {
+        var phienId = $(this).data('phienId');
+        if (!phienId) return;
+
+        var $btn = $(this); var orig = $btn.html();
+        $btn.prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span>Đang gửi...');
+        $('#resGdMsg').text('');
+
+        var fd = new FormData();
+        fd.append('phienId', phienId);
+        fd.append('__RequestVerificationToken', CSRF);
+
+        fetch('/ThongTu12/GuiGiamDinh', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res.ok) {
+                $('#resGdStatus').removeClass('d-none bg-secondary bg-danger')
+                    .addClass('bg-info').text(res.trangThai || 'ĐÃ GỬI');
+                $('#resGdMsg').text(res.message || 'Đã gửi yêu cầu.')
+                              .removeClass('text-danger').addClass('text-muted');
+            } else {
+                $('#resGdStatus').removeClass('d-none bg-secondary bg-info')
+                    .addClass('bg-danger').text('LỖI');
+                $('#resGdMsg').text(res.error || 'Gửi giám định thất bại.')
+                              .removeClass('text-muted').addClass('text-danger');
+            }
+        })
+        .catch(function () { $('#resGdMsg').text('Lỗi kết nối máy chủ').addClass('text-danger'); })
+        .finally(function () { $btn.prop('disabled', false).html(orig); });
+    });
+
+    /* ── Lưu / Test SP ─────────────────────────────────────────────── */
+    window.saveSP = function () {
+        const tenSP = $('#tenSP').val().trim();
+        if (!tenSP) { spAlert('Tên SP không được để trống', 'danger'); return; }
+
+        const fd = new FormData();
+        fd.append('mauType', MAU_TYPE);
+        fd.append('tenSP',   tenSP);
+        fd.append('moTa',    $('#moTaSP').val());
+
+        fetch('/ThongTu12/LuuSpBieuMau', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => spAlert(res.ok ? (res.message || 'Đã lưu') : (res.error || 'Lỗi'),
+                             res.ok ? 'success' : 'danger'))
+        .catch(() => spAlert('Lỗi kết nối máy chủ', 'danger'));
+    };
+
+    window.testSP = function () {
+        spAlert('Đang gọi thử Stored Procedure…', 'secondary');
+        const fd = new FormData();
+        fd.append('mauType', MAU_TYPE);
+        fetch('/ThongTu12/TestSpBieuMau', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => spAlert(res.message || (res.ok ? 'OK' : 'Lỗi'),
+                             res.ok ? 'success' : 'danger'))
+        .catch(() => spAlert('Lỗi kết nối máy chủ', 'danger'));
+    };
+
+    function spAlert(msg, type) {
+        const $box = $('#spAlert');
+        const iconMap = { success:'fa-circle-check', danger:'fa-circle-xmark',
+                          warning:'fa-triangle-exclamation', secondary:'fa-spinner fa-spin' };
+        $box.removeClass('d-none alert-success alert-danger alert-warning alert-secondary')
+            .addClass('alert-' + type)
+            .html('<i class="fas ' + (iconMap[type]||'fa-info-circle') + ' me-2"></i>' + msg);
+    }
+
+    /* ── Toast helper ──────────────────────────────────────────────── */
+    function toast(msg, type, duration) {
+        type = type || 'info'; duration = duration || 3000;
+        let t = document.getElementById('__bm_toast__');
+        if (!t) {
+            t = document.createElement('div'); t.id = '__bm_toast__'; t.className = 'toast-msg';
+            document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.className = 'toast-msg toast-' + type + ' show';
+        clearTimeout(t._tid);
+        t._tid = setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    /* ── Mặc định: tháng hiện tại ──────────────────────────────────── */
+    const today = new Date();
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const iso   = d => d.toISOString().slice(0, 10);
+    $('#tuNgay').val(iso(first));
+    $('#denNgay').val(iso(today));
+}());
+</script>
+}

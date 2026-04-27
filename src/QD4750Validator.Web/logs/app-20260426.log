@@ -1,0 +1,170 @@
+﻿2026-04-26 14:26:27.204 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 302 (62.933ms)
+2026-04-26 14:26:27.718 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (424.254ms)
+2026-04-26 14:26:27.747 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /css/app.css → 304 (27.902ms)
+2026-04-26 14:26:27.747 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /images/logo.png → 304 (27.913ms)
+2026-04-26 14:26:27.747 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/font-awesome/css/all.min.css → 304 (27.909ms)
+2026-04-26 14:26:27.747 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/css/bootstrap.min.css → 304 (27.911ms)
+2026-04-26 14:26:27.747 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js → 304 (27.312ms)
+2026-04-26 14:26:27.767 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /images/login_bg.png → 304 (0.264ms)
+2026-04-26 14:26:27.784 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/font-awesome/webfonts/fa-solid-900.woff2 → 304 (0.195ms)
+2026-04-26 14:26:27.876 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (4.041ms)
+2026-04-26 14:26:27.890 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (1.524ms)
+2026-04-26 14:26:39.129 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: 84001 từ ::1
+2026-04-26 14:26:39.232 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (313.953ms)
+2026-04-26 14:26:39.632 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (374.222ms)
+2026-04-26 14:26:39.640 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/datatables/css/dataTables.bootstrap5.min.css → 304 (0.315ms)
+2026-04-26 14:26:39.643 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /js/app.js → 304 (0.483ms)
+2026-04-26 14:26:39.643 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/datatables/js/dataTables.bootstrap5.min.js → 304 (0.485ms)
+2026-04-26 14:26:39.643 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js → 304 (0.279ms)
+2026-04-26 14:26:39.651 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /images/welcome_bg.png → 304 (0.883ms)
+2026-04-26 14:26:39.640 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/datatables/js/jquery.dataTables.min.js → 304 (0.320ms)
+2026-04-26 14:26:39.640 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/jquery/jquery.min.js → 304 (0.320ms)
+2026-04-26 14:26:39.704 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (0.266ms)
+2026-04-26 14:26:39.714 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (1.572ms)
+2026-04-26 14:26:42.194 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/KetXuatXml → 200 (64.251ms)
+2026-04-26 14:26:42.309 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (62.679ms)
+2026-04-26 14:27:14.673 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (4044.485ms)
+2026-04-26 14:27:26.954 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 2320 bytes
+2026-04-26 14:27:35.257 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 14:27:36.376 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 14:27:36.491 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (9645.032ms)
+2026-04-26 14:27:39.849 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (57.942ms)
+2026-04-26 15:02:10.112 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 302 (58.858ms)
+2026-04-26 15:02:10.491 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (285.122ms)
+2026-04-26 15:02:10.576 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (4.878ms)
+2026-04-26 15:02:10.590 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (2.462ms)
+2026-04-26 15:02:15.361 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: 84001 từ ::1
+2026-04-26 15:02:15.484 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (325.802ms)
+2026-04-26 15:02:15.678 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (165.170ms)
+2026-04-26 15:02:15.726 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (0.352ms)
+2026-04-26 15:02:15.735 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (1.997ms)
+2026-04-26 15:02:17.234 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/KetXuatXml → 200 (58.315ms)
+2026-04-26 15:02:17.340 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (65.794ms)
+2026-04-26 15:02:22.770 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (940.255ms)
+2026-04-26 15:02:24.483 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 1786 bytes
+2026-04-26 15:02:24.938 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:02:25.598 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:02:25.699 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (1310.824ms)
+2026-04-26 15:02:27.942 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (49.690ms)
+2026-04-26 15:12:27.941 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 302 (61.687ms)
+2026-04-26 15:12:28.242 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (223.271ms)
+2026-04-26 15:12:28.308 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (4.425ms)
+2026-04-26 15:12:28.322 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (2.086ms)
+2026-04-26 15:12:53.016 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: 84001 từ ::1
+2026-04-26 15:12:53.134 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (352.525ms)
+2026-04-26 15:12:53.310 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (150.046ms)
+2026-04-26 15:12:53.367 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (0.518ms)
+2026-04-26 15:12:53.376 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (2.393ms)
+2026-04-26 15:12:56.058 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/KetXuatXml → 200 (63.910ms)
+2026-04-26 15:12:56.148 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (61.358ms)
+2026-04-26 15:13:02.358 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (902.243ms)
+2026-04-26 15:13:03.171 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 1786 bytes
+2026-04-26 15:13:03.750 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:13:05.055 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:13:05.154 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (2061.600ms)
+2026-04-26 15:13:06.403 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (47.674ms)
+2026-04-26 15:13:44.314 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (40.853ms)
+2026-04-26 15:13:47.930 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 3937 bytes
+2026-04-26 15:13:48.141 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:13:49.382 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:13:49.394 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (1514.998ms)
+2026-04-26 15:13:51.218 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (27.822ms)
+2026-04-26 15:14:20.865 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (33.459ms)
+2026-04-26 15:14:22.001 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 5317 bytes
+2026-04-26 15:14:22.230 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:14:23.373 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:14:23.383 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (1422.272ms)
+2026-04-26 15:14:24.845 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (25.258ms)
+2026-04-26 15:15:04.036 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (33.612ms)
+2026-04-26 15:15:06.897 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 4294 bytes
+2026-04-26 15:15:07.229 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:15:07.759 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:15:07.767 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (902.306ms)
+2026-04-26 15:15:14.519 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (25.499ms)
+2026-04-26 15:15:32.270 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (29.050ms)
+2026-04-26 15:15:34.455 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 2353 bytes
+2026-04-26 15:15:34.688 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:15:35.176 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:15:35.185 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (769.473ms)
+2026-04-26 15:15:36.863 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (28.985ms)
+2026-04-26 15:22:12.641 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 302 (61.375ms)
+2026-04-26 15:22:13.013 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (274.233ms)
+2026-04-26 15:22:13.089 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (4.289ms)
+2026-04-26 15:22:13.104 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/bootstrap/js/bootstrap.bundle.min.js.map → 404 (1.864ms)
+2026-04-26 15:22:17.004 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: 84001 từ ::1
+2026-04-26 15:22:17.108 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (307.000ms)
+2026-04-26 15:22:17.267 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (131.093ms)
+2026-04-26 15:22:17.307 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (0.363ms)
+2026-04-26 15:22:17.315 [WRN] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /lib/signalr/signalr.min.js.map → 404 (2.057ms)
+2026-04-26 15:22:23.706 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/KetXuatXml → 200 (61.393ms)
+2026-04-26 15:22:23.812 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (65.299ms)
+2026-04-26 15:22:30.447 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (938.466ms)
+2026-04-26 15:22:32.232 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 3398 bytes
+2026-04-26 15:22:32.680 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:22:33.248 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:22:33.365 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (1221.247ms)
+2026-04-26 15:22:36.243 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (50.597ms)
+2026-04-26 15:22:54.613 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (34.836ms)
+2026-04-26 15:22:57.362 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/BieuMau01BH → 200 (56.931ms)
+2026-04-26 15:22:57.405 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (20.771ms)
+2026-04-26 15:22:57.963 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/KetXuatXml → 200 (23.893ms)
+2026-04-26 15:22:58.011 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (16.906ms)
+2026-04-26 15:23:02.378 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/PreviewExcel → 200 (23.097ms)
+2026-04-26 15:23:03.733 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 2187 bytes
+2026-04-26 15:23:03.955 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:23:04.494 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:23:04.505 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KetXuatXml → 200 (820.093ms)
+2026-04-26 15:23:05.819 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (26.701ms)
+2026-04-26 15:23:42.042 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng xuất: 84001
+2026-04-26 15:23:42.045 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Logout → 302 (24.774ms)
+2026-04-26 15:23:42.093 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (24.134ms)
+2026-04-26 15:23:45.189 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: admin từ ::1
+2026-04-26 15:23:45.203 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (126.029ms)
+2026-04-26 15:23:45.253 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (22.237ms)
+2026-04-26 15:23:48.069 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /User/Index → 200 (56.423ms)
+2026-04-26 15:23:49.521 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Validator/Index → 200 (68.447ms)
+2026-04-26 15:23:50.503 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /CauHinh/Fields → 200 (80.557ms)
+2026-04-26 15:23:51.944 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /QuanTriRules/Index → 200 (94.421ms)
+2026-04-26 15:23:52.738 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Validator/Index → 200 (22.178ms)
+2026-04-26 15:23:54.546 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /CauHinh/StoredProc → 200 (61.245ms)
+2026-04-26 15:24:02.026 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Home/Index → 200 (201.425ms)
+2026-04-26 15:24:12.067 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /MenuManager/Index → 200 (64.792ms)
+2026-04-26 15:24:15.107 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /MenuManager/ReorderItems → 200 (101.852ms)
+2026-04-26 15:24:22.492 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /MenuManager/ReorderItems → 200 (52.806ms)
+2026-04-26 15:24:45.662 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng xuất: Admin
+2026-04-26 15:24:45.663 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Logout → 302 (17.596ms)
+2026-04-26 15:24:45.704 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (17.770ms)
+2026-04-26 15:24:48.784 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: admin từ ::1
+2026-04-26 15:24:48.795 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (107.886ms)
+2026-04-26 15:24:48.841 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (21.401ms)
+2026-04-26 15:25:04.325 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /CauHinh/StoredProc → 200 (31.472ms)
+2026-04-26 15:25:20.135 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/BieuMau01BH → 200 (26.351ms)
+2026-04-26 15:25:20.175 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/ActiveProviderInfo → 200 (18.511ms)
+2026-04-26 15:25:33.939 [INF] [FHC.XMLCheckData.Web.Services.BieuMauBHService] SP sp_export_bieu_mau_01bh (01BH) trả về 114 dòng — từ "2026-04-20T00:00:00.0000000" đến "2026-04-21T00:00:00.0000000"
+2026-04-26 15:25:33.952 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/LoadDataBieuMau → 200 (335.931ms)
+2026-04-26 15:25:37.687 [INF] [FHC.XMLCheckData.Web.Services.BieuMauBHService] SP sp_export_bieu_mau_01bh (01BH) trả về 114 dòng — từ "2026-04-20T00:00:00.0000000" đến "2026-04-21T00:00:00.0000000"
+2026-04-26 15:25:37.698 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] Bắt đầu ký số XML — NCC: VNPT, kích thước: 93494 bytes
+2026-04-26 15:25:37.924 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT auth OK qua https://gwsca.vnpt.vn/auth/token
+2026-04-26 15:25:38.482 [INF] [FHC.XMLCheckData.Web.Services.ChuKySoSigningService] VNPT SmartCA: ký số XML thành công.
+2026-04-26 15:25:38.492 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/XuatXmlBieuMau → 200 (860.145ms)
+2026-04-26 15:25:39.784 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (23.465ms)
+2026-04-26 15:26:43.450 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/LichSuPhien02BH → 200 (32.759ms)
+2026-04-26 15:26:43.540 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DanhSachPhien02BH → 200 (74.932ms)
+2026-04-26 15:26:46.350 [WRN] [Microsoft.EntityFrameworkCore.Query] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-04-26 15:26:46.441 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/BieuMau02BH → 200 (128.069ms)
+2026-04-26 15:26:50.692 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/LoadBaoCao02BH → 200 (417.473ms)
+2026-04-26 15:26:52.649 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /ThongTu12/KySoBaoCao02BH → 200 (411.371ms)
+2026-04-26 15:27:00.732 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng xuất: Admin
+2026-04-26 15:27:00.733 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Logout → 302 (17.087ms)
+2026-04-26 15:27:00.775 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /Account/Login → 200 (19.035ms)
+2026-04-26 15:27:18.161 [INF] [FHC.XMLCheckData.Web.Controllers.AccountController] Đăng nhập thành công: 84001_ut từ ::1
+2026-04-26 15:27:18.170 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP POST /Account/Login → 302 (107.041ms)
+2026-04-26 15:27:18.213 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET / → 200 (17.753ms)
+2026-04-26 15:27:20.727 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/LichSuPhien02BH → 200 (18.126ms)
+2026-04-26 15:27:20.765 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DanhSachPhien02BH → 200 (22.330ms)
+2026-04-26 15:27:25.641 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DownloadFile → 200 (49.807ms)
+2026-04-26 15:30:35.116 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/BieuMau02BH → 200 (56.228ms)
+2026-04-26 15:30:35.214 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/AnhChuKyByUser → 200 (65.580ms)
+2026-04-26 15:30:35.221 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ChuKySo/AnhChuKyByUser → 200 (72.800ms)
+2026-04-26 15:30:43.455 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/LichSuPhien02BH → 200 (19.306ms)
+2026-04-26 15:30:43.492 [INF] [Serilog.AspNetCore.RequestLoggingMiddleware] HTTP GET /ThongTu12/DanhSachPhien02BH → 200 (21.110ms)

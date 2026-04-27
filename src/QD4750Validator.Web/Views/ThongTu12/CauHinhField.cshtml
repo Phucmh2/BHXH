@@ -1,0 +1,308 @@
+@using FHC.XMLCheckData.Core.Constants
+@using FHC.XMLCheckData.Core.Entities
+@{
+    ViewData["Title"] = "Cấu Hình Field — Thông Tư 12";
+    string mauType   = ViewBag.MauType  ?? "mau01";
+    var mauLabels    = (Dictionary<string, string>)ViewBag.MauLabels;
+    var defaults     = (Tt12FieldDef[])ViewBag.Defaults;
+    var overrides    = (Dictionary<string, ThongTu12CauHinhField>)ViewBag.Overrides;
+}
+
+<div class="page-header d-flex justify-content-between align-items-start">
+    <div>
+        <h4><i class="fas fa-sliders-h me-2"></i>Cấu Hình Field — Thông Tư 12</h4>
+        <small class="text-muted">Tuỳ chỉnh định dạng, ràng buộc từng field theo biểu mẫu</small>
+    </div>
+    <button class="btn btn-sm btn-outline-danger" id="btnResetAll">
+        <i class="fas fa-undo me-1"></i>Đặt lại mặc định (tất cả)
+    </button>
+</div>
+
+<!-- ── Tabs chọn loại mẫu ── -->
+<ul class="nav nav-tabs mb-0" id="mauTabs">
+    @foreach (var kv in mauLabels)
+    {
+        <li class="nav-item">
+            <a class="nav-link py-2 px-3 small @(kv.Key == mauType ? "active fw-semibold" : "")"
+               href="@Url.Action("CauHinhField", new { mauType = kv.Key })">
+                @kv.Value.Split('—')[0].Trim()
+            </a>
+        </li>
+    }
+</ul>
+
+<!-- ── Bảng field ── -->
+<div class="card shadow-sm" style="border-top-left-radius:0">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span class="small fw-semibold">
+            <i class="fas fa-list-ul me-2"></i>@mauLabels[mauType]
+            &nbsp;—&nbsp;<span class="text-muted">@defaults.Length field</span>
+        </span>
+        <span class="small text-muted">
+            <i class="fas fa-info-circle me-1 text-warning"></i>
+            Ô để trống = dùng giá trị mặc định theo chuẩn TT12
+        </span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover dm-table w-100 mb-0" style="font-size:.82rem" id="fieldTable">
+                <thead class="table-header">
+                    <tr>
+                        <th style="width:36px">#</th>
+                        <th style="min-width:160px">Tên Field</th>
+                        <th style="min-width:140px">Nhãn</th>
+                        <th style="width:90px" class="text-center">Bắt buộc</th>
+                        <th style="width:110px">Kiểu dữ liệu</th>
+                        <th style="width:80px" class="text-center">Độ dài</th>
+                        <th style="width:130px">Định dạng ngày</th>
+                        <th style="min-width:160px">Giá trị hợp lệ</th>
+                        <th style="min-width:120px">Ghi chú</th>
+                        <th style="width:60px" class="text-center">Trạng thái</th>
+                        <th style="width:80px" class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @{int rowIdx = 0;}
+                @foreach (var fd in defaults)
+                {
+                    rowIdx++;
+                    bool hasOverride = overrides.TryGetValue(fd.FieldName, out var ov);
+                    bool req         = hasOverride && ov!.IsRequired.HasValue ? ov.IsRequired!.Value : fd.IsRequired;
+                    string dtype     = hasOverride && ov!.DataType   != null  ? ov.DataType!         : fd.DataType;
+                    int?   mlen      = hasOverride && ov!.MaxLength  != null  ? ov.MaxLength          : fd.MaxLength;
+                    string? dfmt     = hasOverride && ov!.DateFormat != null  ? ov.DateFormat         : fd.DateFormat;
+                    string? aval     = hasOverride && ov!.AllowedValues != null ? ov.AllowedValues    : fd.AllowedValues;
+                    string? ghichu   = hasOverride && ov!.GhiChu != null      ? ov.GhiChu            : fd.GhiChu;
+
+                    <tr class="@(hasOverride ? "table-warning" : "")">
+                        <td class="text-muted text-center">@rowIdx</td>
+                        <td><code class="small">@fd.FieldName</code></td>
+                        <td class="small">@fd.Label</td>
+                        <td class="text-center">
+                            @if (req)
+                            { <span class="badge bg-danger">Bắt buộc</span> }
+                            else
+                            { <span class="text-muted small">—</span> }
+                        </td>
+                        <td>
+                            <span class="badge @(dtype=="Number"?"bg-primary":dtype.StartsWith("Date")?"bg-info text-dark":"bg-secondary")">@dtype</span>
+                        </td>
+                        <td class="text-center small">@(mlen.HasValue ? mlen.Value.ToString() : "—")</td>
+                        <td><code class="small text-muted">@(dfmt ?? "—")</code></td>
+                        <td class="small">@(aval ?? "—")</td>
+                        <td class="small text-muted">@(ghichu ?? "—")</td>
+                        <td class="text-center">
+                            @if (hasOverride)
+                            { <span class="badge bg-warning text-dark" title="Đã tuỳ chỉnh"><i class="fas fa-pencil-alt"></i></span> }
+                            else
+                            { <span class="badge bg-light text-muted border">Mặc định</span> }
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <button class="btn btn-xs btn-outline-primary btn-edit"
+                                    title="Chỉnh sửa"
+                                    data-field="@fd.FieldName"
+                                    data-label="@fd.Label"
+                                    data-required="@(req ? "true" : "false")"
+                                    data-dtype="@dtype"
+                                    data-maxlen="@(mlen?.ToString() ?? "")"
+                                    data-datefmt="@(dfmt ?? "")"
+                                    data-aval="@(aval ?? "")"
+                                    data-regex="@(hasOverride && ov!.RegexPattern != null ? ov.RegexPattern : "")"
+                                    data-ghichu="@(ghichu ?? "")">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            @if (hasOverride)
+                            {
+                                <button class="btn btn-xs btn-outline-secondary btn-reset ms-1"
+                                        title="Đặt lại mặc định"
+                                        data-field="@fd.FieldName">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal chỉnh sửa field ── -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title mb-0">
+                    <i class="fas fa-edit me-2"></i>Cấu hình Field:
+                    <code class="ms-1 text-white" id="modalFieldCode"></code>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editFieldName"/>
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Để trống một thuộc tính = giữ giá trị mặc định theo chuẩn TT12.
+                    Nhãn: <strong id="modalFieldLabel" class="ms-1"></strong>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Bắt buộc</label>
+                        <select id="editRequired" class="form-select form-select-sm">
+                            <option value="false">Không bắt buộc</option>
+                            <option value="true">Bắt buộc</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Kiểu dữ liệu</label>
+                        <select id="editDataType" class="form-select form-select-sm">
+                            <option value="String">String — Chuỗi</option>
+                            <option value="Number">Number — Số</option>
+                            <option value="Date">Date — Ngày</option>
+                            <option value="DateTime">DateTime — Ngày giờ</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Độ dài tối đa</label>
+                        <input type="number" id="editMaxLen" class="form-control form-control-sm"
+                               min="1" max="9999" placeholder="Để trống = không giới hạn"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Định dạng ngày</label>
+                        <select id="editDateFmt" class="form-select form-select-sm">
+                            <option value="">— Không áp dụng —</option>
+                            <optgroup label="── Chuẩn QĐ 4750 / TT12 ──">
+                                <option value="yyyymmdd">yyyymmdd &nbsp;(8 ký tự)</option>
+                                <option value="yyyymmddHHMM">yyyymmddHHMM &nbsp;(12 ký tự)</option>
+                                <option value="yyyymmddHHMMss">yyyymmddHHMMss &nbsp;(14 ký tự)</option>
+                            </optgroup>
+                            <optgroup label="── Định dạng d/m/y ──">
+                                <option value="ddMMyyyy">ddMMyyyy &nbsp;(8 ký tự)</option>
+                                <option value="ddMMyyyyHHMM">ddMMyyyyHHMM &nbsp;(12 ký tự)</option>
+                                <option value="ddMMyyyyHHMMss">ddMMyyyyHHMMss &nbsp;(14 ký tự)</option>
+                            </optgroup>
+                            <optgroup label="── ISO / có dấu phân cách ──">
+                                <option value="yyyy-MM-dd">yyyy-MM-dd &nbsp;(ISO)</option>
+                                <option value="yyyy-MM-dd HH:mm">yyyy-MM-dd HH:mm</option>
+                                <option value="yyyy-MM-dd HH:mm:ss">yyyy-MM-dd HH:mm:ss</option>
+                                <option value="dd/MM/yyyy">dd/MM/yyyy &nbsp;(Việt Nam)</option>
+                                <option value="dd/MM/yyyy HH:mm">dd/MM/yyyy HH:mm</option>
+                                <option value="dd/MM/yyyy HH:mm:ss">dd/MM/yyyy HH:mm:ss</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label form-label-sm fw-semibold">
+                            Giá trị hợp lệ
+                            <span class="text-muted fw-normal">(phân cách bởi dấu phẩy)</span>
+                        </label>
+                        <input type="text" id="editAllowedVals" class="form-control form-control-sm"
+                               placeholder="VD: 1,2,3 hoặc 01,02,03,05"/>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Regex pattern</label>
+                        <input type="text" id="editRegex" class="form-control form-control-sm font-monospace"
+                               placeholder="VD: ^\d{9}(\d{3})?$"/>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Ghi chú nghiệp vụ</label>
+                        <textarea id="editGhiChu" class="form-control form-control-sm" rows="2"
+                                  placeholder="Mô tả ý nghĩa, quy tắc nghiệp vụ…"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Huỷ</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveField">
+                    <i class="fas fa-save me-1"></i>Lưu cấu hình
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var mauType   = '@mauType';
+    var saveUrl   = '@Url.Action("SaveField",     "ThongTu12")';
+    var resetUrl  = '@Url.Action("ResetField",    "ThongTu12")';
+    var resetAllUrl = '@Url.Action("ResetAllFields","ThongTu12")';
+    var csrf      = $('meta[name="__RequestVerificationToken"]').attr('content') ||
+                    $('input[name="__RequestVerificationToken"]').val();
+
+    var $modal = new bootstrap.Modal(document.getElementById('editModal'));
+
+    // ── Mở modal edit ────────────────────────────────────────────────────────
+    $(document).on('click', '.btn-edit', function () {
+        var $b = $(this);
+        $('#editFieldName').val($b.data('field'));
+        $('#modalFieldCode').text($b.data('field'));
+        $('#modalFieldLabel').text($b.data('label'));
+        $('#editRequired').val($b.data('required'));
+        $('#editDataType').val($b.data('dtype') || 'String');
+        $('#editMaxLen').val($b.data('maxlen') || '');
+        $('#editDateFmt').val($b.data('datefmt') || '');
+        $('#editAllowedVals').val($b.data('aval') || '');
+        $('#editRegex').val($b.data('regex') || '');
+        $('#editGhiChu').val($b.data('ghichu') || '');
+        $modal.show();
+    });
+
+    // ── Lưu field ────────────────────────────────────────────────────────────
+    $('#btnSaveField').on('click', function () {
+        var $btn = $(this).prop('disabled', true)
+                          .html('<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu…');
+        $.post(saveUrl, {
+            __RequestVerificationToken: csrf,
+            mauType:       mauType,
+            fieldName:     $('#editFieldName').val(),
+            isRequired:    $('#editRequired').val() === 'true',
+            dataType:      $('#editDataType').val(),
+            maxLength:     $('#editMaxLen').val() || null,
+            dateFormat:    $('#editDateFmt').val() || null,
+            allowedValues: $('#editAllowedVals').val() || null,
+            regexPattern:  $('#editRegex').val() || null,
+            ghiChu:        $('#editGhiChu').val() || null
+        }).done(function (r) {
+            if (r.ok) { location.reload(); }
+            else { alert('Lỗi: ' + r.error); }
+        }).fail(function () {
+            alert('Lỗi kết nối máy chủ.');
+        }).always(function () {
+            $btn.prop('disabled', false).html('<i class="fas fa-save me-1"></i>Lưu cấu hình');
+        });
+    });
+
+    // ── Reset từng field ─────────────────────────────────────────────────────
+    $(document).on('click', '.btn-reset', function () {
+        var fieldName = $(this).data('field');
+        if (!confirm('Đặt lại field "' + fieldName + '" về mặc định?')) return;
+        $.post(resetUrl, {
+            __RequestVerificationToken: csrf,
+            mauType:   mauType,
+            fieldName: fieldName
+        }).done(function (r) {
+            if (r.ok) location.reload();
+            else alert('Lỗi: ' + r.error);
+        });
+    });
+
+    // ── Reset tất cả ─────────────────────────────────────────────────────────
+    $('#btnResetAll').on('click', function () {
+        if (!confirm('Đặt lại TẤT CẢ field của mẫu này về giá trị mặc định?')) return;
+        var $btn = $(this).prop('disabled', true);
+        $.post(resetAllUrl, {
+            __RequestVerificationToken: csrf,
+            mauType: mauType
+        }).done(function (r) {
+            if (r.ok) location.reload();
+            else alert('Lỗi: ' + r.error);
+        }).always(function () {
+            $btn.prop('disabled', false);
+        });
+    });
+}());
+</script>
+}

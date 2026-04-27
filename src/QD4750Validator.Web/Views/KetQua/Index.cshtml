@@ -1,0 +1,175 @@
+﻿@using FHC.XMLCheckData.Core.Constants
+@using FHC.XMLCheckData.Core.Entities
+@model PhienKiemTra
+@{ ViewData["Title"] = "Kết Quả Kiểm Tra"; }
+
+<div class="page-header">
+    <h4><i class="fas fa-chart-bar me-2"></i>Kết Quả Kiểm Tra</h4>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="LichSu" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-history me-1"></i>Lịch Sử
+        </a>
+        <a asp-action="DataGrid" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-table me-1"></i>Xem Dữ Liệu Gốc
+        </a>
+        <a asp-action="ExportExcel" asp-route-id="@Model.Id" class="btn btn-sm btn-success">
+            <i class="fas fa-file-excel me-1"></i>Xuất Excel
+        </a>
+    </div>
+</div>
+
+<!-- Phiên info -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-3">
+        <div class="row g-3 align-items-center">
+            <div class="col-auto">
+                <span class="badge badge-nguon-@Model.NguonDuLieu.ToLower() fs-6">@Model.NguonDuLieu</span>
+            </div>
+            <div class="col">
+                <div class="fw-medium">@Model.TenPhien</div>
+                <div class="text-muted small">
+                    Kiểm tra ngày @Model.NgayTao.ToString("dd/MM/yyyy HH:mm") · Người thực hiện: @Model.NguoiTao
+                    @if (Model.ThoiGianChay > 0)
+                    { <span class="ms-2">· Thời gian: @((Model.ThoiGianChay / 1000.0).ToString("F1"))s</span> }
+                    @if (!string.IsNullOrEmpty(Model.TenFile))
+                    { <span class="ms-2">· File: @Model.TenFile</span> }
+                </div>
+            </div>
+            <div class="col-auto">
+                @{
+                    var allPass   = Model.KetQuaBangs.All(k => k.TrangThai == TrangThaiKiemTra.Pass);
+                    var anyFail   = Model.KetQuaBangs.Any(k => k.TrangThai == TrangThaiKiemTra.Fail);
+                    var ttClass   = anyFail ? "danger" : allPass ? "success" : "warning";
+                    var ttIcon    = anyFail ? "times-circle" : allPass ? "check-circle" : "exclamation-triangle";
+                    var ttLabel   = anyFail ? "CÓ LỖI" : allPass ? "ĐẠT" : "CẢNH BÁO";
+                }
+                <span class="badge bg-@ttClass fs-6">
+                    <i class="fas fa-@ttIcon me-1"></i>@ttLabel
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thống kê tổng -->
+@{
+    var tongDong     = Model.KetQuaBangs.Sum(k => k.TongDong);
+    var tongLoi      = Model.KetQuaBangs.Sum(k => k.SoDongLoi);
+    var tongCanhBao  = Model.KetQuaBangs.Sum(k => k.SoDongCanhBao);
+    var tongLoiCT    = Model.KetQuaBangs.Sum(k => k.SoLoiCauTruc);
+    var tongLoiDD    = Model.KetQuaBangs.Sum(k => k.SoLoiDuLieu);
+}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-blue">
+            <div class="stat-icon"><i class="fas fa-list-ol"></i></div>
+            <div class="stat-body">
+                <div class="stat-value">@tongDong.ToString("N0")</div>
+                <div class="stat-label">Tổng Dòng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-red">
+            <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+            <div class="stat-body">
+                <div class="stat-value">@tongLoi.ToString("N0")</div>
+                <div class="stat-label">Dòng Có Lỗi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-yellow">
+            <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="stat-body">
+                <div class="stat-value">@tongCanhBao.ToString("N0")</div>
+                <div class="stat-label">Cảnh Báo</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-green">
+            <div class="stat-icon"><i class="fas fa-table"></i></div>
+            <div class="stat-body">
+                <div class="stat-value">@Model.KetQuaBangs.Count(k => k.TrangThai == TrangThaiKiemTra.Pass) / @Model.KetQuaBangs.Count</div>
+                <div class="stat-label">Bảng Đạt / Tổng</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cards từng bảng -->
+@{
+    // Sắp xếp theo thứ tự chuẩn BangCode.All (1→2→…→14→15)
+    // OrderBy string "BANG1","BANG10","BANG11"... là sai vì so sánh chữ, không phải số
+    var allOrder       = BangCode.All.ToList();
+    var orderedKetQua  = allOrder
+        .Select(code => Model.KetQuaBangs.FirstOrDefault(k => k.TenBang == code))
+        .Where(k => k != null)
+        .Concat(Model.KetQuaBangs.Where(k => !allOrder.Contains(k.TenBang)))
+        .ToList();
+}
+<div class="row g-3">
+@foreach (var kq in orderedKetQua)
+{
+    var ten = BangCode.TenBang.GetValueOrDefault(kq.TenBang, kq.TenBang);
+    var cls = kq.TrangThai == TrangThaiKiemTra.Pass ? "success"
+            : kq.TrangThai == TrangThaiKiemTra.Fail ? "danger" : "warning";
+    var ico = kq.TrangThai == TrangThaiKiemTra.Pass ? "check-circle"
+            : kq.TrangThai == TrangThaiKiemTra.Fail ? "times-circle" : "exclamation-triangle";
+    var pctLoi = kq.TongDong > 0 ? (double)kq.SoDongLoi / kq.TongDong * 100 : 0;
+
+    <div class="col-md-6 col-xl-4">
+        <div class="card shadow-sm h-100 card-bang card-bang-@cls">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="fw-medium small">@ten</div>
+                    <span class="badge bg-@cls ms-2">
+                        <i class="fas fa-@ico me-1"></i>@kq.TrangThai
+                    </span>
+                </div>
+                <div class="row text-center g-2 mb-3">
+                    <div class="col">
+                        <div class="fs-5 fw-bold">@kq.TongDong.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:.7rem">Tổng dòng</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-5 fw-bold text-danger">@kq.SoDongLoi.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:.7rem">Lỗi</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-5 fw-bold text-warning">@kq.SoDongCanhBao.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:.7rem">Cảnh báo</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-5 fw-bold text-info">@kq.SoLoiCauTruc.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:.7rem">Cấu trúc</div>
+                    </div>
+                    @if (kq.SoLoiLienBang > 0)
+                    {
+                        <div class="col">
+                            <div class="fs-5 fw-bold" style="color:#7B1FA2">@kq.SoLoiLienBang.ToString("N0")</div>
+                            <div class="text-muted" style="font-size:.7rem">Liên bảng</div>
+                        </div>
+                    }
+                </div>
+                @if (kq.TongDong > 0)
+                {
+                    <div class="progress mb-2" style="height:4px">
+                        <div class="progress-bar bg-@cls" style="width:@(Math.Min(pctLoi,100).ToString("F0"))%"></div>
+                    </div>
+                    <div class="text-muted" style="font-size:.7rem">@pctLoi.ToString("F1")% dòng có lỗi</div>
+                }
+                @if (kq.SoDongLoi > 0 || kq.SoDongCanhBao > 0)
+                {
+                    <div class="mt-2">
+                        <a asp-action="ChiTiet" asp-route-bangId="@kq.Id" class="btn btn-xs btn-outline-@cls w-100">
+                            <i class="fas fa-search me-1"></i>Xem Chi Tiết Lỗi
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+</div>

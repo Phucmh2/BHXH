@@ -1,0 +1,46 @@
+@model List<FHC.XMLCheckData.Core.Entities.DmBoPhanChuyenMon>
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="small text-muted">MAU_01 — Bộ phận chuyên môn &nbsp;|&nbsp; <strong>@Model.Count</strong> bản ghi</span>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-success btn-dm-import" data-mau="mau01">
+            <i class="fas fa-file-import me-1"></i>Import
+        </button>
+        <button class="btn btn-sm btn-outline-primary btn-dm-export" data-mau="mau01">
+            <i class="fas fa-file-excel me-1"></i>Export
+        </button>
+        <button class="btn btn-sm btn-primary btn-dm-add" data-mau="mau01">
+            <i class="fas fa-plus me-1"></i>Thêm mới
+        </button>
+    </div>
+</div>
+<table class="table table-sm table-hover mb-0 dm-table w-100" style="font-size:.82rem">
+    <thead class="table-header">
+        <tr>
+            <th>STT</th><th>Mã khoa</th><th>Tên khoa</th><th>Bàn khám</th>
+            <th>Giường PD</th><th>Giường TK</th><th>HSTC</th><th>HSCC</th>
+            <th>Từ ngày</th><th>Đến ngày</th><th>Mã CSKCB</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr>
+            <td>@d.STT</td>
+            <td><code>@d.MA_KHOA</code></td>
+            <td>@d.TEN_KHOA</td>
+            <td>@d.BAN_KHAM</td>
+            <td>@d.GIUONG_PD</td>
+            <td>@d.GIUONG_TK</td>
+            <td>@d.GIUONG_HSTC</td>
+            <td>@d.GIUONG_HSCC</td>
+            <td>@d.TU_NGAY</td>
+            <td>@d.DEN_NGAY</td>
+            <td>@d.MA_CSKCB</td>
+            <td class="text-nowrap">
+                <button class="btn btn-xs btn-outline-primary btn-dm-edit" data-mau="mau01" data-id="@d.Id" title="Sửa"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-xs btn-outline-danger btn-dm-del" data-mau="mau01" data-id="@d.Id" title="Xóa"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

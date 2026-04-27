@@ -1,0 +1,88 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\00.Work\\09.Project\\AI\\BHXH\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\web.config||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\web.config||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\controllers\\thongtu12controller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\controllers\\thongtu12controller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\views\\thongtu12\\baocao02bh.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\views\\thongtu12\\baocao02bh.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "web.config",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\web.config",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\web.config",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\web.config",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\web.config",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABMAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000601|",
+              "WhenOpened": "2026-04-25T12:53:05.067Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\appsettings.json",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\appsettings.json",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\appsettings.json",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-25T12:52:59.916Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ThongTu12Controller.cs",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Controllers\\ThongTu12Controller.cs",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\Controllers\\ThongTu12Controller.cs",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Controllers\\ThongTu12Controller.cs",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\Controllers\\ThongTu12Controller.cs",
+              "ViewState": "AgIAABACAAAAAAAAAAAqwCICAAAIAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-25T09:22:22.629Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "BaoCao02BH.cshtml",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Views\\ThongTu12\\BaoCao02BH.cshtml",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\Views\\ThongTu12\\BaoCao02BH.cshtml",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Views\\ThongTu12\\BaoCao02BH.cshtml",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\Views\\ThongTu12\\BaoCao02BH.cshtml",
+              "ViewState": "AgIAAJkCAAAAAAAAAAAwwKYCAAAoAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-04-25T08:47:33.278Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

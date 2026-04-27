@@ -1,0 +1,40 @@
+@model FHC.XMLCheckData.Core.Entities.DmNhanLucKCB
+<form method="post" data-mau="mau02">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <div class="row g-2">
+        <div class="col-md-1"><label class="form-label small mb-1">STT</label><input asp-for="STT" class="form-control form-control-sm" type="number"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã khoa <span class="text-danger">*</span></label><input asp-for="MA_KHOA" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Tên khoa</label><input asp-for="TEN_KHOA" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Họ tên <span class="text-danger">*</span></label><input asp-for="HO_TEN" class="form-control form-control-sm"/></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Giới tính</label>
+            <select asp-for="GIOI_TINH" class="form-select form-select-sm">
+                <option value="">—</option><option value="1">Nam</option><option value="2">Nữ</option>
+            </select>
+        </div>
+        <div class="col-md-4"><label class="form-label small mb-1">Số định danh</label><input asp-for="SO_DINH_DANH" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Chức danh NN</label><input asp-for="CHUCDANH_NN" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Vị trí</label><input asp-for="VI_TRI" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Mã CCHN</label><input asp-for="MACCHN" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Ngày cấp CCHN</label><input asp-for="NGAYCAP_CCHN" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-5"><label class="form-label small mb-1">Nơi cấp CCHN</label><input asp-for="NOICAP_CCHN" class="form-control form-control-sm"/></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Phạm vi CM</label><textarea asp-for="PHAMVI_CM" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Phạm vi CM BS</label><textarea asp-for="PHAMVI_CMBS" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-md-4"><label class="form-label small mb-1">DVKT khác</label><input asp-for="DVKT_KHAC" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">VB phân công</label><input asp-for="VB_PHANCONG" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Thời gian DK</label><input asp-for="THOIGIAN_DK" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TG ngày</label><input asp-for="THOIGIAN_NGAY" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">TG tuần</label><input asp-for="THOIGIAN_TUAN" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">CSKCB khác</label><input asp-for="CSKCB_KHAC" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">CSKCB CGKT</label><input asp-for="CSKCB_CGKT" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">QĐ CGKT</label><input asp-for="QD_CGKT" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Từ ngày <span class="text-danger">*</span></label><input asp-for="TU_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Đến ngày</label><input asp-for="DEN_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã CSKCB <span class="text-danger">*</span></label><input asp-for="MA_CSKCB" class="form-control form-control-sm"/></div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i>Lưu</button>
+    </div>
+</form>

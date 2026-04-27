@@ -1,0 +1,745 @@
+@using FHC.XMLCheckData.Core.Constants
+@using FHC.XMLCheckData.Web.Controllers
+@model QuanTriRulesViewModel
+@{
+    ViewData["Title"] = "Quản Lý Quy Tắc Kiểm Tra";
+    var bangCodes  = BangCode.All;
+    var tenBang    = BangCode.TenBang;
+    var operators  = new[] { ">=", "<=", ">", "<", "==", "!=" };
+    var opLienBang = new[] { ">=", "<=" };
+    var opExists   = new[] { "EXISTS", "NOT_EXISTS" };
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="fas fa-code-branch me-2"></i>Quản Lý Quy Tắc Kiểm Tra</h4>
+        <small class="text-muted">Thêm, chỉnh sửa các ràng buộc dữ liệu nội bảng và liên bảng XML</small>
+    </div>
+</div>
+
+<!-- Tab nav -->
+<ul class="nav nav-tabs mb-0" id="ruleTab">
+    <li class="nav-item">
+        <a class="nav-link @(Model.ActiveTab=="trong-bang"?"active":"")"
+           href="@Url.Action("Index", new { tab="trong-bang" })">
+            <i class="fas fa-table me-1"></i>Quy Tắc Nội Bảng
+            <span class="badge bg-primary ms-1">@Model.QuyTacTrongBang.Count</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model.ActiveTab=="lien-bang"?"active":"")"
+           href="@Url.Action("Index", new { tab="lien-bang" })">
+            <i class="fas fa-project-diagram me-1"></i>Quy Tắc Liên Bảng
+            <span class="badge bg-primary ms-1">@(Model.BuiltInLienBang.Count + Model.QuyTacLienBang.Count)</span>
+        </a>
+    </li>
+</ul>
+
+<div class="card shadow-sm border-0" style="border-top-left-radius:0">
+    <div class="card-body">
+
+    @* ═══════════════════════════════════════════════════════════════════════
+       TAB 1 — TRONG BẢNG
+       ═══════════════════════════════════════════════════════════════════════ *@
+    @if (Model.ActiveTab == "trong-bang")
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="text-muted small">
+                <i class="fas fa-info-circle me-1"></i>
+                Ràng buộc so sánh giữa 2 field trong <strong>cùng 1 bảng XML</strong>, trên cùng 1 dòng dữ liệu.
+                Ví dụ: <code>NGAY_TH_YL ≥ NGAY_YL</code>
+            </div>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalAddTrongBang">
+                <i class="fas fa-plus me-1"></i>Thêm Quy Tắc
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 table-sticky-head">
+                <thead class="table-header">
+                    <tr>
+                        <th style="width:110px">Bảng XML</th>
+                        <th>Field nguồn</th>
+                        <th style="width:80px;text-align:center">Toán tử</th>
+                        <th>Field so sánh</th>
+                        <th>Mô tả</th>
+                        <th style="width:90px">Mức độ</th>
+                        <th style="width:80px;text-align:center">Trạng thái</th>
+                        <th style="width:120px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var q in Model.QuyTacTrongBang)
+                {
+                    var rowCls = q.IsActive ? "" : "text-muted";
+                    <tr class="@rowCls">
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary border" style="font-size:.75rem">
+                                @(tenBang.GetValueOrDefault(q.TenBang, q.TenBang).Split('—').FirstOrDefault()?.Trim())
+                            </span>
+                        </td>
+                        <td><code>@q.TenField</code></td>
+                        <td class="text-center"><strong>@q.CompareOperator</strong></td>
+                        <td><code>@q.CompareField</code></td>
+                        <td class="small text-muted">@q.MoTa</td>
+                        <td>
+                            @if (q.MucDo == MucDo.Loi)
+                            { <span class="badge bg-danger">Lỗi</span> }
+                            else
+                            { <span class="badge bg-warning text-dark">Cảnh báo</span> }
+                        </td>
+                        <td class="text-center">
+                            <form asp-action="ToggleTrongBang" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@q.Id"/>
+                                <button type="submit" class="btn btn-sm @(q.IsActive?"btn-success":"btn-secondary")"
+                                        title="@(q.IsActive?"Đang bật — nhấn để tắt":"Đang tắt — nhấn để bật")">
+                                    <i class="fas @(q.IsActive?"fa-toggle-on":"fa-toggle-off")"></i>
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <button class="btn btn-outline-primary btn-sm me-1"
+                                    onclick="openEditTrongBang(@q.Id,'@q.TenBang','@q.TenField','@q.CompareOperator','@q.CompareField','@Html.Raw(q.MoTa.Replace("'","\\'"))','@q.MucDo',@q.IsActive.ToString().ToLower())">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <form asp-action="XoaTrongBang" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xóa quy tắc này?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@q.Id"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.QuyTacTrongBang.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x d-block mb-2 opacity-50"></i>
+                        Chưa có quy tắc nội bảng tùy chỉnh nào. Nhấn <strong>Thêm Quy Tắc</strong> để bắt đầu.
+                    </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @* ═══════════════════════════════════════════════════════════════════════
+       TAB 2 — LIÊN BẢNG
+       ═══════════════════════════════════════════════════════════════════════ *@
+    @if (Model.ActiveTab == "lien-bang")
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="text-muted small">
+                <i class="fas fa-info-circle me-1"></i>
+                Ràng buộc giữa <strong>2 bảng XML khác nhau</strong>. Loại <em>So sánh ngày</em> áp dụng theo cùng
+                <code>MA_LK</code>; loại <em>Tồn tại giá trị</em> kiểm tra toàn bộ bảng cha.
+            </div>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalAddLienBang">
+                <i class="fas fa-plus me-1"></i>Thêm Quy Tắc
+            </button>
+        </div>
+
+        <!-- Built-in rules (read-only) -->
+        @if (Model.BuiltInLienBang.Any())
+        {
+            <h6 class="text-muted mb-2">
+                <i class="fas fa-lock me-1"></i>Quy tắc mặc định (built-in, chỉ xem)
+            </h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-sm table-bordered mb-0" style="font-size:.8rem">
+                    <thead style="background:#6c757d;color:#fff">
+                        <tr>
+                            <th>Bảng con</th><th>Field con</th><th>Toán tử</th>
+                            <th>Bảng cha</th><th>Field cha</th><th>Mô tả</th><th>Bỏ qua khi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var r in Model.BuiltInLienBang)
+                    {
+                        <tr class="text-muted">
+                            <td><code>@r.BangCon</code></td>
+                            <td><code>@r.FieldCon</code></td>
+                            <td class="text-center fw-bold">@r.ToanTu</td>
+                            <td><code>@r.BangCha</code></td>
+                            <td><code>@r.FieldCha</code></td>
+                            <td>@r.MoTa</td>
+                            <td class="text-muted">
+                                @if (!string.IsNullOrEmpty(r.BoQuaField))
+                                { <span><code>@r.BoQuaField</code> = "@r.BoQuaGiaTri"</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Custom rules (editable) -->
+        <h6 class="mb-2">
+            <i class="fas fa-pencil-alt me-1 text-primary"></i>Quy tắc tùy chỉnh
+            <span class="badge bg-primary ms-1">@Model.QuyTacLienBang.Count</span>
+        </h6>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 table-sticky-head">
+                <thead class="table-header">
+                    <tr>
+                        <th>Bảng con</th>
+                        <th>Field con</th>
+                        <th style="width:105px;text-align:center">Loại</th>
+                        <th style="width:100px;text-align:center">Toán tử</th>
+                        <th>Bảng cha</th>
+                        <th>Field cha</th>
+                        <th>Mô tả</th>
+                        <th style="width:90px">Mức độ</th>
+                        <th style="width:80px;text-align:center">Trạng thái</th>
+                        <th style="width:120px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var q in Model.QuyTacLienBang)
+                {
+                    var rowCls = q.IsActive ? "" : "text-muted";
+                    <tr class="@rowCls">
+                        <td><code>@q.BangCon</code></td>
+                        <td><code>@q.FieldCon</code></td>
+                        <td class="text-center">
+                            @if (q.LoaiKiemTra == LoaiQuyTacLienBang.SoSanhNgay)
+                            { <span class="badge bg-info text-dark">So sánh ngày</span> }
+                            else
+                            { <span class="badge bg-purple">Tồn tại GT</span> }
+                        </td>
+                        <td class="text-center fw-bold">@q.CompareOperator</td>
+                        <td><code>@q.BangCha</code></td>
+                        <td><code>@q.FieldCha</code></td>
+                        <td class="small text-muted">
+                            @q.MoTa
+                            @if (!string.IsNullOrEmpty(q.BoQuaField))
+                            {
+                                <br/><em class="text-info" style="font-size:.75rem">
+                                    Bỏ qua: <code>@q.BoQuaField</code>="@q.BoQuaGiaTri"
+                                </em>
+                            }
+                        </td>
+                        <td>
+                            @if (q.MucDo == MucDo.Loi)
+                            { <span class="badge bg-danger">Lỗi</span> }
+                            else
+                            { <span class="badge bg-warning text-dark">Cảnh báo</span> }
+                        </td>
+                        <td class="text-center">
+                            <form asp-action="ToggleLienBang" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@q.Id"/>
+                                <button type="submit" class="btn btn-sm @(q.IsActive?"btn-success":"btn-secondary")"
+                                        title="@(q.IsActive?"Đang bật":"Đang tắt")">
+                                    <i class="fas @(q.IsActive?"fa-toggle-on":"fa-toggle-off")"></i>
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <button class="btn btn-outline-primary btn-sm me-1"
+                                    onclick="openEditLienBang(@q.Id,'@q.BangCon','@q.FieldCon','@q.BangCha','@q.FieldCha','@q.LoaiKiemTra','@q.CompareOperator','@Html.Raw(q.MoTa.Replace("'","\\'"))','@q.MucDo','@q.BoQuaField','@q.BoQuaGiaTri',@q.IsActive.ToString().ToLower())">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <form asp-action="XoaLienBang" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xóa quy tắc này?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@q.Id"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.QuyTacLienBang.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-3">
+                        <i class="fas fa-inbox me-1 opacity-50"></i>
+                        Chưa có quy tắc liên bảng tùy chỉnh nào.
+                    </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    </div><!-- /card-body -->
+</div>
+
+@* ═══════════ MODAL: THÊM QUY TẮC NỘI BẢNG ════════════════════════════════ *@
+<div class="modal fade" id="modalAddTrongBang" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="TaoTrongBang" method="post" id="formAddTrongBang">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header" style="background:var(--primary);color:#fff">
+                    <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Thêm Quy Tắc Nội Bảng</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bảng XML <span class="text-danger">*</span></label>
+                        <select name="TenBang" class="form-select" id="addTB_bang" required onchange="loadFields('addTB_bang','addTB_field','addTB_compareField')">
+                            <option value="">— Chọn bảng —</option>
+                            @foreach (var code in bangCodes)
+                            {
+                                <option value="@code">@tenBang.GetValueOrDefault(code, code)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Field nguồn <span class="text-danger">*</span></label>
+                            <select name="TenField" class="form-select" id="addTB_field" required>
+                                <option value="">— Chọn field —</option>
+                            </select>
+                        </div>
+                        <div class="col-2 d-flex align-items-end">
+                            <select name="CompareOperator" class="form-select text-center fw-bold" required>
+                                @foreach (var op in operators)
+                                { <option value="@op">@op</option> }
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Field so sánh <span class="text-danger">*</span></label>
+                            <select name="CompareField" class="form-select" id="addTB_compareField" required>
+                                <option value="">— Chọn field —</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mô tả lỗi <span class="text-danger">*</span></label>
+                        <input name="MoTa" type="text" class="form-control" required
+                               placeholder="VD: NGAY_TH_YL phải lớn hơn hoặc bằng NGAY_YL"/>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Mức độ</label>
+                            <select name="MucDo" class="form-select">
+                                <option value="LOI">🔴 Lỗi</option>
+                                <option value="CANH_BAO">🟡 Cảnh báo</option>
+                            </select>
+                        </div>
+                        <div class="col-6 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsActive" value="true" checked id="addTB_active"/>
+                                <label class="form-check-label" for="addTB_active">Kích hoạt ngay</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ═══════════ MODAL: SỬA QUY TẮC NỘI BẢNG ═══════════════════════════════ *@
+<div class="modal fade" id="modalEditTrongBang" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="SuaTrongBang" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="editTB_id"/>
+            <div class="modal-content">
+                <div class="modal-header" style="background:var(--primary);color:#fff">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Sửa Quy Tắc Nội Bảng</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bảng XML</label>
+                        <select name="TenBang" class="form-select" id="editTB_bang" onchange="loadFields('editTB_bang','editTB_field','editTB_compareField')">
+                            @foreach (var code in bangCodes)
+                            { <option value="@code">@tenBang.GetValueOrDefault(code, code)</option> }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Field nguồn</label>
+                            <select name="TenField" class="form-select" id="editTB_field"></select>
+                        </div>
+                        <div class="col-2 d-flex align-items-end">
+                            <select name="CompareOperator" class="form-select text-center fw-bold" id="editTB_op">
+                                @foreach (var op in operators)
+                                { <option value="@op">@op</option> }
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Field so sánh</label>
+                            <select name="CompareField" class="form-select" id="editTB_compareField"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mô tả lỗi</label>
+                        <input name="MoTa" type="text" class="form-control" id="editTB_mota"/>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Mức độ</label>
+                            <select name="MucDo" class="form-select" id="editTB_mucdo">
+                                <option value="LOI">🔴 Lỗi</option>
+                                <option value="CANH_BAO">🟡 Cảnh báo</option>
+                            </select>
+                        </div>
+                        <div class="col-6 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="editTB_active"/>
+                                <label class="form-check-label" for="editTB_active">Kích hoạt</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ═══════════ MODAL: THÊM QUY TẮC LIÊN BẢNG ════════════════════════════════ *@
+<div class="modal fade" id="modalAddLienBang" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form asp-action="TaoLienBang" method="post">
+            @Html.AntiForgeryToken()
+            <div class="modal-content">
+                <div class="modal-header" style="background:var(--primary);color:#fff">
+                    <h5 class="modal-title"><i class="fas fa-project-diagram me-2"></i>Thêm Quy Tắc Liên Bảng</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Loại kiểm tra -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Loại kiểm tra <span class="text-danger">*</span></label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiKiemTra"
+                                       value="DATE_COMPARE" id="addLB_typeDate" checked
+                                       onchange="onLoaiChange('add')"/>
+                                <label class="form-check-label" for="addLB_typeDate">
+                                    <i class="fas fa-calendar-alt me-1 text-info"></i>So sánh ngày (cùng MA_LK)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiKiemTra"
+                                       value="VALUE_EXISTS" id="addLB_typeExists"
+                                       onchange="onLoaiChange('add')"/>
+                                <label class="form-check-label" for="addLB_typeExists">
+                                    <i class="fas fa-search me-1 text-purple"></i>Tồn tại giá trị (toàn bảng)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng con -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Bảng con (nguồn) <span class="text-danger">*</span></label>
+                            <select name="BangCon" class="form-select" id="addLB_bangCon" required
+                                    onchange="loadFields('addLB_bangCon','addLB_fieldCon',null)">
+                                <option value="">— Chọn bảng —</option>
+                                @foreach (var code in bangCodes)
+                                { <option value="@code">@tenBang.GetValueOrDefault(code, code)</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Field kiểm tra <span class="text-danger">*</span></label>
+                            <select name="FieldCon" class="form-select" id="addLB_fieldCon" required>
+                                <option value="">— Chọn field —</option>
+                            </select>
+                        </div>
+                        <div class="col-3 d-flex align-items-end">
+                            <select name="CompareOperator" class="form-select fw-bold text-center" id="addLB_op">
+                                <option value=">=">≥ (lớn hơn hoặc bằng)</option>
+                                <option value="<=">≤ (nhỏ hơn hoặc bằng)</option>
+                                <option value="EXISTS">EXISTS (phải tồn tại)</option>
+                                <option value="NOT_EXISTS">NOT_EXISTS (không tồn tại)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Bảng cha -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Bảng cha (tham chiếu) <span class="text-danger">*</span></label>
+                            <select name="BangCha" class="form-select" id="addLB_bangCha" required
+                                    onchange="loadFields('addLB_bangCha','addLB_fieldCha',null)">
+                                <option value="">— Chọn bảng —</option>
+                                @foreach (var code in bangCodes)
+                                { <option value="@code">@tenBang.GetValueOrDefault(code, code)</option> }
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label fw-semibold">Field tham chiếu <span class="text-danger">*</span></label>
+                            <select name="FieldCha" class="form-select" id="addLB_fieldCha" required>
+                                <option value="">— Chọn field —</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Mô tả + mức độ -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mô tả lỗi <span class="text-danger">*</span></label>
+                        <input name="MoTa" type="text" class="form-control" required
+                               placeholder="VD: NGAY_YL trong XML 3 phải lớn hơn NGAY_VAO trong XML 1"/>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Mức độ</label>
+                            <select name="MucDo" class="form-select">
+                                <option value="LOI">🔴 Lỗi</option>
+                                <option value="CANH_BAO">🟡 Cảnh báo</option>
+                            </select>
+                        </div>
+                        <div class="col-8 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsActive" value="true" checked/>
+                                <label class="form-check-label">Kích hoạt ngay</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Điều kiện bỏ qua -->
+                    <div class="card border-secondary bg-light p-3" id="addLB_skipSection">
+                        <div class="fw-semibold small mb-2 text-muted">
+                            <i class="fas fa-filter me-1"></i>Điều kiện bỏ qua rule (tùy chọn)
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-5">
+                                <input name="BoQuaField" type="text" class="form-control form-control-sm"
+                                       placeholder="Tên field (VD: MA_LOAI_KCB)"/>
+                            </div>
+                            <div class="col-1 d-flex align-items-center justify-content-center text-muted">=</div>
+                            <div class="col-6">
+                                <input name="BoQuaGiaTri" type="text" class="form-control form-control-sm"
+                                       placeholder="Giá trị (VD: 01)"/>
+                            </div>
+                        </div>
+                        <div class="text-muted" style="font-size:.75rem;margin-top:.4rem">
+                            Nếu field này có giá trị này → bỏ qua kiểm tra với dòng đó
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ═══════════ MODAL: SỬA QUY TẮC LIÊN BẢNG ═════════════════════════════════ *@
+<div class="modal fade" id="modalEditLienBang" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form asp-action="SuaLienBang" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="editLB_id"/>
+            <div class="modal-content">
+                <div class="modal-header" style="background:var(--primary);color:#fff">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Sửa Quy Tắc Liên Bảng</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Loại kiểm tra</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiKiemTra"
+                                       value="DATE_COMPARE" id="editLB_typeDate" onchange="onLoaiChange('edit')"/>
+                                <label class="form-check-label" for="editLB_typeDate">So sánh ngày</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="LoaiKiemTra"
+                                       value="VALUE_EXISTS" id="editLB_typeExists" onchange="onLoaiChange('edit')"/>
+                                <label class="form-check-label" for="editLB_typeExists">Tồn tại giá trị</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Bảng con</label>
+                            <select name="BangCon" class="form-select" id="editLB_bangCon"
+                                    onchange="loadFields('editLB_bangCon','editLB_fieldCon',null)">
+                                @foreach (var code in bangCodes)
+                                { <option value="@code">@tenBang.GetValueOrDefault(code, code)</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Field kiểm tra</label>
+                            <select name="FieldCon" class="form-select" id="editLB_fieldCon"></select>
+                        </div>
+                        <div class="col-3 d-flex align-items-end">
+                            <select name="CompareOperator" class="form-select fw-bold text-center" id="editLB_op">
+                                <option value=">=">≥</option><option value="<=">≤</option>
+                                <option value="EXISTS">EXISTS</option><option value="NOT_EXISTS">NOT_EXISTS</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Bảng cha</label>
+                            <select name="BangCha" class="form-select" id="editLB_bangCha"
+                                    onchange="loadFields('editLB_bangCha','editLB_fieldCha',null)">
+                                @foreach (var code in bangCodes)
+                                { <option value="@code">@tenBang.GetValueOrDefault(code, code)</option> }
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label fw-semibold">Field tham chiếu</label>
+                            <select name="FieldCha" class="form-select" id="editLB_fieldCha"></select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mô tả lỗi</label>
+                        <input name="MoTa" type="text" class="form-control" id="editLB_mota"/>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Mức độ</label>
+                            <select name="MucDo" class="form-select" id="editLB_mucdo">
+                                <option value="LOI">🔴 Lỗi</option>
+                                <option value="CANH_BAO">🟡 Cảnh báo</option>
+                            </select>
+                        </div>
+                        <div class="col-8 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="editLB_active"/>
+                                <label class="form-check-label" for="editLB_active">Kích hoạt</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card border-secondary bg-light p-3">
+                        <div class="fw-semibold small mb-2 text-muted">Điều kiện bỏ qua (tùy chọn)</div>
+                        <div class="row g-2">
+                            <div class="col-5">
+                                <input name="BoQuaField" type="text" class="form-control form-control-sm"
+                                       id="editLB_boQuaField" placeholder="Tên field"/>
+                            </div>
+                            <div class="col-1 d-flex align-items-center justify-content-center">=</div>
+                            <div class="col-6">
+                                <input name="BoQuaGiaTri" type="text" class="form-control form-control-sm"
+                                       id="editLB_boQuaGiaTri" placeholder="Giá trị"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Lưu</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// ─── Load fields từ API khi chọn bảng ─────────────────────────────────────
+async function loadFields(bangSelectId, fieldSelectId, compareFieldSelectId) {
+    const bangCode  = document.getElementById(bangSelectId)?.value;
+    const fieldSel  = document.getElementById(fieldSelectId);
+    const cmpSel    = compareFieldSelectId ? document.getElementById(compareFieldSelectId) : null;
+    if (!bangCode || !fieldSel) return;
+
+    const savedField = fieldSel.dataset.savedValue;
+    const savedCmp   = cmpSel ? cmpSel.dataset.savedValue : null;
+
+    const res    = await fetch(`/QuanTriRules/GetFields?bangCode=${encodeURIComponent(bangCode)}`);
+    const fields = await res.json();
+
+    const buildOptions = (sel, saved) => {
+        sel.innerHTML = '<option value="">— Chọn field —</option>';
+        fields.forEach(f => {
+            const opt  = document.createElement('option');
+            opt.value  = f.value;
+            opt.text   = f.label;
+            if (f.value === saved) opt.selected = true;
+            sel.appendChild(opt);
+        });
+        sel.dataset.savedValue = '';
+    };
+
+    buildOptions(fieldSel, savedField);
+    if (cmpSel) buildOptions(cmpSel, savedCmp);
+}
+
+// ─── Mở modal sửa quy tắc nội bảng ───────────────────────────────────────
+async function openEditTrongBang(id, bang, field, op, compareField, mota, mucdo, isActive) {
+    document.getElementById('editTB_id').value     = id;
+    document.getElementById('editTB_mota').value   = mota;
+    document.getElementById('editTB_mucdo').value  = mucdo;
+    document.getElementById('editTB_active').checked = isActive;
+    document.getElementById('editTB_op').value     = op;
+
+    // Load fields rồi set giá trị
+    const bangSel = document.getElementById('editTB_bang');
+    bangSel.value = bang;
+    const fieldSel  = document.getElementById('editTB_field');
+    const cmpSel    = document.getElementById('editTB_compareField');
+    fieldSel.dataset.savedValue = field;
+    cmpSel.dataset.savedValue   = compareField;
+    await loadFields('editTB_bang','editTB_field','editTB_compareField');
+
+    new bootstrap.Modal(document.getElementById('modalEditTrongBang')).show();
+}
+
+// ─── Mở modal sửa quy tắc liên bảng ──────────────────────────────────────
+async function openEditLienBang(id, bangCon, fieldCon, bangCha, fieldCha, loai, op, mota, mucdo, boQuaField, boQuaGiaTri, isActive) {
+    document.getElementById('editLB_id').value           = id;
+    document.getElementById('editLB_mota').value         = mota;
+    document.getElementById('editLB_mucdo').value        = mucdo;
+    document.getElementById('editLB_active').checked     = isActive;
+    document.getElementById('editLB_op').value           = op;
+    document.getElementById('editLB_boQuaField').value   = boQuaField || '';
+    document.getElementById('editLB_boQuaGiaTri').value  = boQuaGiaTri || '';
+
+    // Loại kiểm tra
+    document.getElementById(loai === 'DATE_COMPARE' ? 'editLB_typeDate' : 'editLB_typeExists').checked = true;
+    onLoaiChange('edit');
+
+    // Load fields bảng con
+    const bangConSel  = document.getElementById('editLB_bangCon');
+    bangConSel.value  = bangCon;
+    document.getElementById('editLB_fieldCon').dataset.savedValue = fieldCon;
+    await loadFields('editLB_bangCon','editLB_fieldCon', null);
+
+    // Load fields bảng cha
+    const bangChaSel  = document.getElementById('editLB_bangCha');
+    bangChaSel.value  = bangCha;
+    document.getElementById('editLB_fieldCha').dataset.savedValue = fieldCha;
+    await loadFields('editLB_bangCha','editLB_fieldCha', null);
+
+    new bootstrap.Modal(document.getElementById('modalEditLienBang')).show();
+}
+
+// ─── Cập nhật dropdown toán tử khi đổi loại kiểm tra ─────────────────────
+function onLoaiChange(prefix) {
+    const p       = prefix === 'add' ? 'addLB' : 'editLB';
+    const isDate  = document.getElementById(p + '_typeDate').checked;
+    const opSel   = document.getElementById(p + '_op');
+    const current = opSel.value;
+
+    opSel.innerHTML = '';
+    if (isDate) {
+        [['>=','≥ (lớn hơn hoặc bằng)'], ['<=','≤ (nhỏ hơn hoặc bằng)']].forEach(([v,t]) => {
+            opSel.innerHTML += `<option value="${v}">${t}</option>`;
+        });
+        if (current === '>=' || current === '<=') opSel.value = current;
+    } else {
+        [['EXISTS','EXISTS — giá trị phải tồn tại'], ['NOT_EXISTS','NOT_EXISTS — không được tồn tại']].forEach(([v,t]) => {
+            opSel.innerHTML += `<option value="${v}">${t}</option>`;
+        });
+        if (current === 'EXISTS' || current === 'NOT_EXISTS') opSel.value = current;
+    }
+}
+</script>
+}

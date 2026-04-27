@@ -1,0 +1,148 @@
+﻿@using FHC.XMLCheckData.Core.Constants
+@using FHC.XMLCheckData.Core.Entities
+@model IEnumerable<ChiTietLoi>
+@{
+    var kq = (KetQuaBang)ViewBag.KetQuaBang;
+    var ten = BangCode.TenBang.GetValueOrDefault(kq.TenBang, kq.TenBang);
+    ViewData["Title"] = "Chi Tiết Lỗi — " + ten;
+    int pg         = ViewBag.Page;
+    int totalPages = ViewBag.TotalPages;
+    int total      = ViewBag.Total;
+    string? mucDo  = ViewBag.MucDo;
+    string? loai   = ViewBag.Loai;
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="fas fa-search me-2"></i>Chi Tiết Lỗi</h4>
+        <small class="text-muted">@ten · Phiên: @kq.Phien?.TenPhien</small>
+    </div>
+    <a asp-controller="KetQua" asp-action="Index" asp-route-id="@kq.PhienId" class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Quay Lại
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="bangId" value="@kq.Id"/>
+            <div class="col-auto">
+                <label class="form-label small mb-1">Mức Độ</label>
+                <select name="mucDo" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tất cả</option>
+                    <option value="@MucDo.Loi" selected="@(mucDo == MucDo.Loi)">Lỗi</option>
+                    <option value="@MucDo.CanhBao" selected="@(mucDo == MucDo.CanhBao)">Cảnh Báo</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-1">Loại Kiểm Tra</label>
+                <select name="loai" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tất cả</option>
+                    <option value="@LoaiKiemTra.CauTruc" selected="@(loai == LoaiKiemTra.CauTruc)">Cấu Trúc</option>
+                    <option value="@LoaiKiemTra.DinhDang" selected="@(loai == LoaiKiemTra.DinhDang)">Định Dạng</option>
+                    <option value="@LoaiKiemTra.LienBang" selected="@(loai == LoaiKiemTra.LienBang)">Liên Bảng (MA_LK)</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <div class="text-muted small pt-1">Tổng: <strong>@total.ToString("N0")</strong> lỗi</div>
+            </div>
+            @if (!string.IsNullOrEmpty(mucDo) || !string.IsNullOrEmpty(loai))
+            {
+                <div class="col-auto">
+                    <a asp-action="ChiTiet" asp-route-bangId="@kq.Id" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i>Xóa Lọc
+                    </a>
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="error-table-wrap">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-header">
+                    <tr>
+                        <th style="width:70px">Dòng</th>
+                        <th style="width:110px">Loại KT</th>
+                        <th style="width:100px">Mức Độ</th>
+                        <th>Field</th>
+                        <th>Giá Trị</th>
+                        <th>Mô Tả Lỗi</th>
+                        <th>Quy Tắc</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var e in Model)
+                {
+                    var rowClass = e.MucDo == MucDo.Loi ? "table-danger-light" : "table-warning-light";
+                    <tr class="@rowClass">
+                        <td class="text-muted small">@e.SoDong</td>
+                        <td>
+                            @if (e.LoaiKiemTra == LoaiKiemTra.CauTruc)
+                            { <span class="badge bg-info">Cấu trúc</span> }
+                            else if (e.LoaiKiemTra == LoaiKiemTra.LienBang)
+                            { <span class="badge bg-purple">Liên bảng</span> }
+                            else
+                            { <span class="badge bg-secondary">Định dạng</span> }
+                        </td>
+                        <td>
+                            @if (e.MucDo == MucDo.Loi)
+                            { <span class="badge bg-danger"><i class="fas fa-times-circle me-1"></i>Lỗi</span> }
+                            else
+                            { <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>Cảnh báo</span> }
+                        </td>
+                        <td><code class="small">@e.TenField</code></td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(e.GiaTriHienTai))
+                            { <span class="val-cell" title="@e.GiaTriHienTai">@(e.GiaTriHienTai.Length>60 ? e.GiaTriHienTai[..60]+"…" : e.GiaTriHienTai)</span> }
+                            else
+                            { <em class="text-muted small">(trống)</em> }
+                        </td>
+                        <td class="small">@e.MoTaLoi</td>
+                        <td><span class="badge bg-light text-dark border small">@e.QuyTac</span></td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
+                        Không có lỗi nào phù hợp với bộ lọc
+                    </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (totalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center">
+            <li class="page-item @(pg<=1?"disabled":"")">
+                <a class="page-link" asp-action="ChiTiet" asp-route-bangId="@kq.Id"
+                   asp-route-page="@(pg-1)" asp-route-mucDo="@mucDo" asp-route-loai="@loai">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            @for (int i = Math.Max(1, pg-2); i <= Math.Min(totalPages, pg+2); i++)
+            {
+                <li class="page-item @(i==pg?"active":"")">
+                    <a class="page-link" asp-action="ChiTiet" asp-route-bangId="@kq.Id"
+                       asp-route-page="@i" asp-route-mucDo="@mucDo" asp-route-loai="@loai">@i</a>
+                </li>
+            }
+            <li class="page-item @(pg>=totalPages?"disabled":"")">
+                <a class="page-link" asp-action="ChiTiet" asp-route-bangId="@kq.Id"
+                   asp-route-page="@(pg+1)" asp-route-mucDo="@mucDo" asp-route-loai="@loai">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+        <div class="text-center text-muted small">Trang @pg / @totalPages</div>
+    </nav>
+}

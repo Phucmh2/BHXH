@@ -1,0 +1,328 @@
+﻿@using FHC.XMLCheckData.Core.Entities
+@using FHC.XMLCheckData.Core.Constants
+@model ApplicationUser
+@{
+    ViewData["Title"] = "Chỉnh Sửa Tài Khoản";
+    Layout = "_Layout";
+    string currentRole = ViewBag.CurrentRole ?? "";
+    var currentPerms   = (HashSet<string>)(ViewBag.CurrentPermissions ?? new HashSet<string>());
+}
+
+<div class="page-header">
+    <h4><i class="fas fa-user-edit me-2"></i>Chỉnh Sửa Tài Khoản</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-id-card me-2"></i>Thông Tin Tài Khoản</h6>
+            </div>
+            <div class="card-body p-4">
+                <!-- Read-only: UserName -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        <i class="fas fa-user me-1 text-primary"></i>Tên đăng nhập
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted">
+                            <i class="fas fa-lock"></i>
+                        </span>
+                        <input type="text" class="form-control bg-light text-muted"
+                               value="@Model.UserName" readonly/>
+                    </div>
+                    <div class="form-text">Tên đăng nhập không thể thay đổi.</div>
+                </div>
+
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-id-badge me-1 text-primary"></i>Họ và tên
+                        </label>
+                        <input type="text" name="fullName" class="form-control"
+                               value="@Model.FullName" placeholder="VD: Nguyễn Văn A" maxlength="200"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-briefcase me-1 text-primary"></i>Chức danh
+                            <span class="text-muted small fw-normal ms-1">(tuỳ chọn)</span>
+                        </label>
+                        <input type="text" name="chucDanh" class="form-control"
+                               value="@Model.ChucDanh"
+                               placeholder="VD: Bác sĩ chuyên khoa I, Kế toán viên hạng II..." maxlength="200"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-shield-alt me-1 text-primary"></i>Vai trò <span class="text-danger">*</span>
+                        </label>
+                        <select name="role" class="form-select" required>
+                            <option value="">— Chọn vai trò —</option>
+                            @if (currentRole == "ADMIN")     { <option value="ADMIN"     selected>ADMIN — Quản trị hệ thống</option> }
+                            else                             { <option value="ADMIN">ADMIN — Quản trị hệ thống</option> }
+                            @if (currentRole == "MANAGER")   { <option value="MANAGER"   selected>MANAGER — Quản lý nghiệp vụ</option> }
+                            else                             { <option value="MANAGER">MANAGER — Quản lý nghiệp vụ</option> }
+                            @if (currentRole == "VALIDATOR") { <option value="VALIDATOR" selected>VALIDATOR — Kiểm tra dữ liệu</option> }
+                            else                             { <option value="VALIDATOR">VALIDATOR — Kiểm tra dữ liệu</option> }
+                            @if (currentRole == "VIEWER")    { <option value="VIEWER"    selected>VIEWER — Chỉ xem báo cáo</option> }
+                            else                             { <option value="VIEWER">VIEWER — Chỉ xem báo cáo</option> }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            @if (Model.IsActive)
+                            {
+                                <input class="form-check-input" type="checkbox" name="isActive" id="chkIsActive" value="true" checked/>
+                            }
+                            else
+                            {
+                                <input class="form-check-input" type="checkbox" name="isActive" id="chkIsActive" value="true"/>
+                            }
+                            <label class="form-check-label fw-semibold" for="chkIsActive">
+                                Tài khoản đang hoạt động
+                            </label>
+                        </div>
+                        <div class="form-text">Bỏ chọn để vô hiệu hóa tài khoản (không thể đăng nhập).</div>
+                    </div>
+
+                    @* ── Chức danh — tuỳ chọn (có thể bỏ trống tất cả) ──── *@
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="fas fa-id-badge me-1 text-info"></i>Chức danh
+                            <span class="text-muted small fw-normal ms-1">(tuỳ chọn)</span>
+                        </label>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isDieuDuongTruong" value="true" id="chkDDT"
+                                           @(Model.IsDieuDuongTruong ? "checked" : "")/>
+                                    <label class="form-check-label small" for="chkDDT">
+                                        <i class="fas fa-user-nurse me-1 text-info"></i>
+                                        <strong>Điều dưỡng trưởng</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isKeToanTruong" value="true" id="chkKTT"
+                                           @(Model.IsKeToanTruong ? "checked" : "")/>
+                                    <label class="form-check-label small" for="chkKTT">
+                                        <i class="fas fa-calculator me-1 text-warning"></i>
+                                        <strong>Kế toán trưởng</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isTruongKhoa" value="true" id="chkTK"
+                                           @(Model.IsTruongKhoa ? "checked" : "")/>
+                                    <label class="form-check-label small" for="chkTK">
+                                        <i class="fas fa-user-md me-1 text-success"></i>
+                                        <strong>Trưởng khoa</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isThuTruongDonVi" value="true" id="chkTTDV"
+                                           @(Model.IsThuTruongDonVi ? "checked" : "")/>
+                                    <label class="form-check-label small" for="chkTTDV">
+                                        <i class="fas fa-user-tie me-1 text-danger"></i>
+                                        <strong>Thủ trưởng đơn vị</strong>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text">
+                            Có thể chọn nhiều chức danh hoặc bỏ trống tất cả.
+                        </div>
+                    </div>
+
+                    @{
+                        var showPerms = currentRole == "VALIDATOR"
+                                     || currentRole == "MANAGER"
+                                     || currentRole == "VIEWER";
+                    }
+                    <!-- ── Phân quyền chi tiết (cho MANAGER / VALIDATOR / VIEWER) ── -->
+                    <div class="mb-4" id="permissionSection"
+                         style="@(!showPerms ? "display:none" : "")">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-key me-1 text-warning"></i>Quyền Chức Năng
+                            <span id="roleBadge" class="badge bg-warning text-dark ms-1 small">@currentRole</span>
+                        </label>
+                        <div class="card border-warning">
+                            <div class="card-body py-3">
+                                <p class="text-muted small mb-3">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Chọn các chức năng mà người dùng này được phép sử dụng.
+                                    ADMIN luôn có toàn quyền — không cần cấu hình.
+                                </p>
+
+                                @* Render tất cả nhóm quyền theo thứ tự AllGrouped *@
+                                @foreach (var group in AppPermissions.AllGrouped)
+                                {
+                                    <div class="perm-group-header small fw-semibold text-muted mb-2 d-flex align-items-center gap-2">
+                                        <i class="@group.GroupIcon"></i>
+                                        <span>@group.GroupLabel</span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 ms-auto text-decoration-none"
+                                                onclick="toggleGroupPerms(this, true)" title="Chọn tất cả trong nhóm">
+                                            <i class="fas fa-check-double"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+                                                onclick="toggleGroupPerms(this, false)" title="Bỏ chọn nhóm">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <div class="row g-2 mb-3 perm-group-body">
+                                        @foreach (var p in group.Items)
+                                        {
+                                            <div class="col-md-6">
+                                                <div class="form-check perm-check-item p-2 rounded border @(currentPerms.Contains(p.Code) ? "border-warning bg-warning bg-opacity-10" : "border-light")">
+                                                    <input class="form-check-input perm-check" type="checkbox"
+                                                           name="permissions" value="@p.Code" id="perm_@p.Code"
+                                                           @(currentPerms.Contains(p.Code) ? "checked" : "")/>
+                                                    <label class="form-check-label small w-100 cursor-pointer" for="perm_@p.Code">
+                                                        <i class="@p.Icon me-1"></i>@p.Label
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+
+                                <div class="mt-2 d-flex gap-2">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary"
+                                            onclick="setAllPerms(true)">
+                                        <i class="fas fa-check-double me-1"></i>Chọn tất cả
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary"
+                                            onclick="setAllPerms(false)">
+                                        <i class="fas fa-times me-1"></i>Bỏ chọn
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- ── Thông báo quyền cho ADMIN ── -->
+                    <div class="mb-4 alert alert-info py-2 small" id="permInfoAdmin"
+                         style="@(currentRole != "ADMIN" ? "display:none" : "")">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        <strong>ADMIN</strong> có toàn quyền hệ thống — không cần cấu hình quyền chức năng.
+                    </div>
+
+                    <!-- Info row -->
+                    <div class="row g-2 mb-4">
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light small text-muted">
+                                <i class="fas fa-calendar-plus me-1"></i>
+                                <strong>Ngày tạo:</strong><br/>
+                                @(Model.CreatedAt != default ? Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light small text-muted">
+                                <i class="fas fa-sign-in-alt me-1"></i>
+                                <strong>Đăng nhập cuối:</strong><br/>
+                                @(Model.LastLoginAt.HasValue ? Model.LastLoginAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Chưa đăng nhập")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i>Hủy
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Lưu Thay Đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.querySelector('select[name="role"]').addEventListener('change', function() {
+        var r = this.value;
+        // Phân quyền chi tiết cho mọi role TRỪ ADMIN
+        var showPerms = r === 'MANAGER' || r === 'VALIDATOR' || r === 'VIEWER';
+        document.getElementById('permissionSection').style.display = showPerms ? '' : 'none';
+        document.getElementById('permInfoAdmin').style.display     = r === 'ADMIN' ? '' : 'none';
+        // Cập nhật badge tên role bên cạnh "Quyền Chức Năng"
+        var badge = document.getElementById('roleBadge');
+        if (badge) {
+            badge.textContent = r || '';
+            badge.className = 'badge ms-1 small ' +
+                (r === 'MANAGER'   ? 'bg-warning text-dark' :
+                 r === 'VALIDATOR' ? 'bg-primary' :
+                 r === 'VIEWER'    ? 'bg-secondary' : 'bg-light text-dark');
+        }
+    });
+    function setAllPerms(val) {
+        document.querySelectorAll('.perm-check').forEach(function(c) {
+            c.checked = val;
+            c.closest('.perm-check-item').classList.toggle('border-warning', val);
+            c.closest('.perm-check-item').classList.toggle('bg-warning', val);
+            c.closest('.perm-check-item').classList.toggle('bg-opacity-10', val);
+            c.closest('.perm-check-item').classList.toggle('border-light', !val);
+        });
+    }
+
+    // Chọn/bỏ chọn tất cả quyền trong 1 nhóm (nút ✓✓ hoặc ✕ trên header nhóm)
+    function toggleGroupPerms(btn, val) {
+        var header = btn.closest('.perm-group-header');
+        var body   = header ? header.nextElementSibling : null;
+        if (!body || !body.classList.contains('perm-group-body')) return;
+        body.querySelectorAll('.perm-check').forEach(function(c) {
+            c.checked = val;
+            var item = c.closest('.perm-check-item');
+            item.classList.toggle('border-warning', val);
+            item.classList.toggle('bg-warning', val);
+            item.classList.toggle('bg-opacity-10', val);
+            item.classList.toggle('border-light', !val);
+        });
+    }
+    // Highlight khi toggle từng checkbox
+    document.querySelectorAll('.perm-check').forEach(function(c) {
+        c.addEventListener('change', function() {
+            var item = this.closest('.perm-check-item');
+            item.classList.toggle('border-warning', this.checked);
+            item.classList.toggle('bg-warning', this.checked);
+            item.classList.toggle('bg-opacity-10', this.checked);
+            item.classList.toggle('border-light', !this.checked);
+        });
+    });
+</script>
+}
+            </div>
+        </div>
+    </div>
+</div>

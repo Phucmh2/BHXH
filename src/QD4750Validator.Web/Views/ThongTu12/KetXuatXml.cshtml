@@ -1,0 +1,605 @@
+@{
+    ViewData["Title"] = "Kết xuất XML — Thông Tư 12";
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="fas fa-file-export me-2"></i>Kết xuất XML</h4>
+        @* <small class="text-muted">Chuyển đổi file Excel → XML chuẩn Thông Tư 12 / QĐ 3176</small> *@
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div>@err.ErrorMessage</div>
+        }
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ── Cấu hình kết xuất (compact, full-width) ── -->
+<div class="card shadow-sm mb-2">
+    <div class="card-body py-2 px-3">
+        <form method="post" enctype="multipart/form-data" id="xuatXmlForm">
+            @Html.AntiForgeryToken()
+            <div class="row g-2 align-items-end flex-nowrap">
+
+                <!-- Loại mẫu -->
+                <div style="min-width:230px;max-width:260px" class="col-auto">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Loại mẫu <span class="text-danger">*</span>
+                    </label>
+                    <select name="mauType" id="mauType" class="form-select form-select-sm" required>
+                        <option value="">— Chọn loại mẫu —</option>
+                        <option value="mau01">01 — Bộ phận chuyên môn</option>
+                        <option value="mau02">02 — Nhân lực KCB</option>
+                        <option value="mau03">03 — Thuốc / Chế phẩm máu</option>
+                        <option value="mau04">04 — Trang thiết bị y tế</option>
+                        <option value="mau05">05 — Dịch vụ KCB</option>
+                        <option value="mau06">06 — Thiết bị y tế thực hiện DV</option>
+                        <option value="mau01bh">07 — Mẫu 01BH — Chi phí KCB</option>
+                    </select>
+                </div>
+
+                <!-- File Excel -->
+                <div class="col">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        File Excel đầu vào <span class="text-danger">*</span>
+                    </label>
+                    <div class="drop-zone-inline" id="dropZone">
+                        <div id="dropPlaceholder" class="d-flex align-items-center gap-2">
+                            <i class="fas fa-file-excel text-success"></i>
+                            <span class="small text-muted">Kéo thả hoặc</span>
+                            <label class="btn btn-xs btn-outline-primary mb-0">
+                                <i class="fas fa-folder-open me-1"></i>Chọn file
+                                <input type="file" name="file" id="fileInput"
+                                       accept=".xlsx,.xls" class="d-none" required/>
+                            </label>
+                            <span class="small text-muted">.xlsx / .xls</span>
+                        </div>
+                        <div id="filePreview" class="d-none d-flex align-items-center gap-2">
+                            <i class="fas fa-file-excel text-success"></i>
+                            <span id="fileName" class="small fw-semibold text-truncate" style="max-width:320px"></span>
+                            <span id="fileSize" class="small text-muted text-nowrap"></span>
+                            <button type="button" class="btn btn-xs btn-outline-danger ms-1" id="btnClearFile" title="Xoá file">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ký số + Xuất XML (top-right) -->
+                <div class="col-auto d-flex align-items-center gap-3 ms-auto">
+                    <div class="card border-0 bg-light px-3 py-2 mb-0">
+                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                            <input class="form-check-input mt-0" type="checkbox"
+                                   name="kySo" id="kySo" value="true" role="switch" checked/>
+                            <label class="form-check-label small fw-semibold mb-0" for="kySo">
+                                <i class="fas fa-signature me-1 text-primary"></i>Ký số
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap" id="btnXuat">
+                        <i class="fas fa-download me-2"></i>Xuất file XML
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Ký số info (nội dung điền qua AJAX khi toggle ON) -->
+<div id="kySoInfo" class="mb-2 d-none">
+    <div id="kySoLoading" class="alert alert-secondary py-2 small d-none">
+        <span class="spinner-border spinner-border-sm me-1"></span>Đang kiểm tra cấu hình chữ ký số…
+    </div>
+    <div id="kySoActive" class="alert py-2 small d-none"
+         style="background:#e8f5e9;border-color:#a5d6a7;color:#1b5e20">
+        <i class="fas fa-circle-check me-1" style="color:#2e7d32"></i>
+        <strong>CKS đang dùng:</strong>
+        <i id="kySoIcon" class="ms-1 me-1"></i>
+        <strong id="kySoName"></strong>
+    </div>
+    <div id="kySoWarning" class="alert alert-warning py-2 small d-none">
+        <i class="fas fa-triangle-exclamation me-1"></i>
+        <strong>Chưa thiết lập CKS đang dùng.</strong>
+        Vui lòng vào
+        <a href="/ChuKySo/CauHinh" target="_blank" class="alert-link">Quản Trị → Chữ Ký Số</a>
+        để cấu hình và kích hoạt nhà cung cấp chữ ký số.
+        XML sẽ được xuất ra <em>không có chữ ký</em>.
+    </div>
+</div>
+
+<!-- ── Tải file Excel mẫu ── -->
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span class="small fw-semibold text-muted">
+        <i class="fas fa-download me-1 text-success"></i>Excel mẫu:
+    </span>
+    <a href="/templates/MAU_01_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_01</a>
+    <a href="/templates/MAU_02_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_02</a>
+    <a href="/templates/MAU_03_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_03</a>
+    <a href="/templates/MAU_04_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_04</a>
+    <a href="/templates/MAU_05_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_05</a>
+    <a href="/templates/MAU_06_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_06</a>
+    <a href="/templates/MAU_01_BH_Template.xlsx" class="btn btn-xs btn-outline-success"><i class="fas fa-file-excel me-1"></i>MAU_01BH</a>
+</div>
+
+<!-- ── Kết quả kết xuất ── -->
+<div id="resultSection" class="d-none mb-3">
+    <div class="card shadow-sm border-success">
+        <div class="card-header py-2 d-flex align-items-center" style="background:#e8f5e9;border-bottom-color:#a5d6a7">
+            <i class="fas fa-circle-check me-2" style="color:#1b5e20"></i>
+            <strong style="color:#1b5e20">Kết quả</strong>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto py-0"
+                    id="btnCloseResult" title="Ẩn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="card-body py-3">
+            <div class="row g-2">
+                <div class="col-auto">
+                    <i class="fas fa-circle-check text-success me-1"></i>
+                    <strong>Import:</strong>
+                    <span id="resImport" class="ms-1"></span>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-circle-check text-success me-1"></i>
+                    <strong>XML:</strong>
+                    <a id="resXmlLink" href="#" class="ms-1 text-decoration-none">
+                        <i class="fas fa-download me-1"></i><span id="resXmlName"></span>
+                    </a>
+                    <span id="resXmlSize" class="text-muted small ms-1"></span>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-folder-open text-secondary me-1"></i>
+                    <span class="text-muted small">Phiên kết xuất:</span>
+                    <strong>#<span id="resPhienId"></span></strong>
+                </div>
+                <div id="resKyRow" class="col-12 mt-1 d-none">
+                    <i id="resKyIcon" class="fas fa-shield-alt me-1"></i>
+                    <strong>Ký số:</strong>
+                    <span id="resKyMsg" class="ms-1"></span>
+                    <a id="resKyLink" href="#" class="ms-2 text-decoration-none d-none">
+                        <i class="fas fa-download me-1"></i><span id="resKyName"></span>
+                    </a>
+                </div>
+            </div>
+
+            <hr class="my-3"/>
+
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-paper-plane text-primary"></i>
+                <strong>Gửi giám định</strong>
+                <span class="text-muted small">(cổng BHXH — TT12)</span>
+                <span id="resGdStatus" class="badge bg-secondary ms-2 d-none"></span>
+            </div>
+            <div class="mt-2">
+                <button type="button" class="btn btn-primary btn-sm" id="btnGuiGiamDinh" disabled>
+                    <i class="fas fa-paper-plane me-1"></i>Gửi giám định
+                </button>
+                <span id="resGdMsg" class="small ms-2"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Preview dữ liệu Excel ── -->
+<div id="previewSection" class="d-none">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center py-2">
+            <span class="small">
+                <i class="fas fa-table me-2"></i>Xem trước dữ liệu
+                — <strong id="previewSheetName"></strong>
+            </span>
+            <span id="previewBadge" class="badge bg-secondary"></span>
+        </div>
+        <div class="card-body p-0">
+
+            <!-- Loading -->
+            <div id="previewLoading" class="text-center py-4 d-none">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted small">Đang đọc dữ liệu…</p>
+            </div>
+
+            <!-- Error -->
+            <div id="previewError" class="alert alert-danger m-3 d-none" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <span id="previewErrorMsg"></span>
+            </div>
+
+            <!-- Table -->
+            <div id="previewTableWrap" class="d-none">
+                <table id="previewDT"
+                       class="table table-sm table-hover dm-table w-100 mb-0"
+                       style="font-size:.82rem"></table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+/* Drop-zone inline (single-line style) */
+.drop-zone-inline {
+    border: 1.5px dashed #adb5bd;
+    border-radius: .375rem;
+    padding: .35rem .75rem;
+    background: #f8f9fa;
+    transition: border-color .2s, background .2s;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+}
+.drop-zone-inline.drag-over {
+    border-color: #1565C0;
+    background: #e3f0ff;
+}
+
+/* ── DataTables scrollX: khớp header ↔ body ───────────────────────── */
+#previewDT_wrapper .dataTables_scrollHead,
+#previewDT_wrapper .dataTables_scrollBody { width: 100% !important; }
+
+/* table-layout: auto để cột giãn theo nội dung (mặc định của DataTables
+   là fixed khi scrollX bật — dễ gây lệch nếu chưa kịp measure). */
+#previewDT_wrapper table.dataTable { table-layout: auto !important; }
+
+/* Header không wrap — tránh 2 dòng lệch với body */
+#previewDT_wrapper table.dataTable thead th { white-space: nowrap; }
+</style>
+<script>
+(function () {
+    var previewDtInst = null;
+    var previewXhr    = null;
+
+    /* ── Ký số toggle (mặc định bật) ──────────────────────────── */
+    // Gọi ngay khi trang load để hiển thị tình trạng CKS
+    $(document).ready(function () {
+        if (document.getElementById('kySo').checked) {
+            $('#kySo').trigger('change');
+        }
+    });
+
+    $('#kySo').on('change', function () {
+        var checked = this.checked;
+        $('#kySoInfo').toggleClass('d-none', !checked);
+        if (!checked) return;
+
+        // Ẩn các sub-panel, hiện loading
+        $('#kySoActive, #kySoWarning').addClass('d-none');
+        $('#kySoLoading').removeClass('d-none');
+
+        fetch('@Url.Action("ActiveProviderInfo", "ChuKySo")', { method: 'GET' })
+            .then(r => r.json())
+            .then(function (res) {
+                $('#kySoLoading').addClass('d-none');
+                if (res.active) {
+                    $('#kySoIcon').attr('class', res.icon + ' me-1').css('color', res.color);
+                    $('#kySoName').text(res.name).css('color', res.color);
+                    $('#kySoActive').removeClass('d-none');
+                } else {
+                    $('#kySoWarning').removeClass('d-none');
+                }
+            })
+            .catch(function () {
+                $('#kySoLoading').addClass('d-none');
+                $('#kySoWarning').removeClass('d-none');
+            });
+    });
+
+    /* ── File input ────────────────────────────────────────────── */
+    $('#fileInput').on('change', function () {
+        showFile(this.files[0]);
+    });
+
+    function showFile(f) {
+        if (!f) return;
+        $('#fileName').text(f.name);
+        $('#fileSize').text(formatBytes(f.size));
+        $('#dropPlaceholder').addClass('d-none');
+        $('#filePreview').removeClass('d-none');
+        loadPreview(f);
+    }
+
+    function formatBytes(b) {
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    /* ── Xoá file ──────────────────────────────────────────────── */
+    $('#btnClearFile').on('click', function () {
+        $('#fileInput').val('');
+        $('#filePreview').addClass('d-none');
+        $('#dropPlaceholder').removeClass('d-none');
+        clearPreview();
+    });
+
+    /* ── Drag & drop ───────────────────────────────────────────── */
+    var dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover',  function (e) { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', function ()  { dz.classList.remove('drag-over'); });
+    dz.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dz.classList.remove('drag-over');
+        var file = e.dataTransfer.files[0];
+        if (file) {
+            var xdt = new DataTransfer();
+            xdt.items.add(file);
+            document.getElementById('fileInput').files = xdt.files;
+            showFile(file);
+        }
+    });
+
+    /* ── Submit (AJAX) ─────────────────────────────────────────────
+       Server trả JSON { ok, phienId, xml:{url,...}, ky:{url,...} } → render
+       panel Kết quả (không download trực tiếp). User bấm link để tải về. */
+    $('#xuatXmlForm').on('submit', function (e) {
+        e.preventDefault();
+
+        var mau  = $('#mauType').val();
+        var file = document.getElementById('fileInput').files[0];
+        if (!mau)  { showExportAlert('Vui lòng chọn loại mẫu.');             return; }
+        if (!file) { showExportAlert('Vui lòng chọn file Excel đầu vào.');  return; }
+
+        clearExportAlert();
+        $('#resultSection').addClass('d-none'); // ẩn kết quả cũ
+
+        var $btn = $('#btnXuat');
+        var orig = $btn.html();
+        $btn.html('<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...').prop('disabled', true);
+
+        var fd = new FormData(this);
+
+        fetch(this.action || window.location.href, {
+            method : 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            body   : fd
+        })
+        .then(function (resp) { return resp.json().catch(function () { return { ok:false, error:'Phản hồi không hợp lệ từ máy chủ.' }; }); })
+        .then(function (res) {
+            if (!res.ok) {
+                showExportAlert(res.error || 'Kết xuất thất bại.');
+                return;
+            }
+            renderResult(res);
+        })
+        .catch(function (err) {
+            showExportAlert('Lỗi kết nối máy chủ: ' + (err && err.message ? err.message : 'không rõ'));
+        })
+        .finally(function () { $btn.html(orig).prop('disabled', false); });
+    });
+
+    /* ── Render kết quả ──────────────────────────────────────── */
+    function renderResult(res) {
+        var total = res.soDong || 0;
+        $('#resImport').text(total + '/' + total + ' dòng thành công');
+
+        // XML
+        $('#resXmlLink').attr('href', res.xml.url);
+        $('#resXmlName').text(res.xml.fileName);
+        $('#resXmlSize').text('(' + formatBytes(res.xml.size) + ')');
+        $('#resPhienId').text(res.phienId);
+
+        // Ký số
+        var $kyRow = $('#resKyRow');
+        if (res.ky) {
+            $kyRow.removeClass('d-none');
+            if (res.ky.ok) {
+                $('#resKyIcon').attr('class', 'fas fa-shield-halved text-success me-1');
+                $('#resKyMsg').text('Ký số thành công —').removeClass('text-danger').addClass('text-success');
+                $('#resKyLink').attr('href', res.ky.url).removeClass('d-none');
+                $('#resKyName').text(res.ky.fileName);
+                // Cho phép gửi giám định
+                $('#btnGuiGiamDinh').prop('disabled', false).data('phienId', res.phienId);
+            } else {
+                $('#resKyIcon').attr('class', 'fas fa-shield-halved text-danger me-1');
+                $('#resKyMsg').text('Ký số lỗi: ' + (res.ky.message || ''))
+                              .removeClass('text-success').addClass('text-danger');
+                $('#resKyLink').addClass('d-none');
+                $('#btnGuiGiamDinh').prop('disabled', true);
+            }
+        } else {
+            $kyRow.addClass('d-none');
+            $('#btnGuiGiamDinh').prop('disabled', true);
+        }
+
+        $('#resGdStatus').addClass('d-none');
+        $('#resGdMsg').text('');
+        $('#resultSection').removeClass('d-none');
+        $('#resultSection')[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /* ── Đóng panel kết quả ─────────────────────────────────── */
+    $(document).on('click', '#btnCloseResult', function () {
+        $('#resultSection').addClass('d-none');
+    });
+
+    /* ── Gửi giám định ─────────────────────────────────────── */
+    $(document).on('click', '#btnGuiGiamDinh', function () {
+        var phienId = $(this).data('phienId');
+        if (!phienId) return;
+
+        var $btn = $(this); var orig = $btn.html();
+        $btn.prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span>Đang gửi...');
+        $('#resGdMsg').text('');
+
+        var fd = new FormData();
+        fd.append('phienId', phienId);
+        fd.append('__RequestVerificationToken',
+            document.querySelector('[name=__RequestVerificationToken]').value);
+
+        fetch('@Url.Action("GuiGiamDinh", "ThongTu12")', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res.ok) {
+                $('#resGdStatus').removeClass('d-none bg-secondary bg-danger')
+                    .addClass('bg-info').text(res.trangThai || 'ĐÃ GỬI');
+                $('#resGdMsg').text(res.message || 'Đã gửi yêu cầu.')
+                              .removeClass('text-danger').addClass('text-muted');
+            } else {
+                $('#resGdStatus').removeClass('d-none bg-secondary bg-info')
+                    .addClass('bg-danger').text('LỖI');
+                $('#resGdMsg').text(res.error || 'Gửi giám định thất bại.')
+                              .removeClass('text-muted').addClass('text-danger');
+            }
+        })
+        .catch(function () {
+            $('#resGdMsg').text('Lỗi kết nối máy chủ').addClass('text-danger');
+        })
+        .finally(function () { $btn.prop('disabled', false).html(orig); });
+    });
+
+    function showExportAlert(msg) {
+        var $box = $('#exportAlert');
+        if ($box.length === 0) {
+            $box = $('<div id="exportAlert" class="alert alert-danger alert-dismissible fade show mb-2"></div>')
+                .append('<i class="fas fa-exclamation-circle me-2"></i>')
+                .append('<span id="exportAlertMsg"></span>')
+                .append('<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
+            $('#xuatXmlForm').closest('.card').before($box);
+        }
+        $box.removeClass('d-none alert-success').addClass('alert-danger');
+        $('#exportAlertMsg', $box).text(msg);
+        $box[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function clearExportAlert() {
+        $('#exportAlert').remove();
+    }
+
+    /* ── Preview AJAX ──────────────────────────────────────────── */
+    function loadPreview(file) {
+        if (previewXhr) { previewXhr.abort(); previewXhr = null; }
+
+        $('#previewSection').removeClass('d-none');
+        $('#previewLoading').removeClass('d-none');
+        $('#previewError').addClass('d-none');
+        $('#previewTableWrap').addClass('d-none');
+        $('#previewSheetName').text('');
+        $('#previewBadge').text('');
+
+        var fd = new FormData();
+        fd.append('file', file);
+
+        previewXhr = $.ajax({
+            url: '@Url.Action("PreviewExcel", "ThongTu12")',
+            type: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+            success: function (res) {
+                $('#previewLoading').addClass('d-none');
+                if (!res.ok) { showPreviewError(res.error || 'Lỗi không xác định.'); return; }
+                renderPreviewDT(res);
+            },
+            error: function (xhr, status) {
+                $('#previewLoading').addClass('d-none');
+                if (status !== 'abort') showPreviewError('Không thể đọc file. Vui lòng thử lại.');
+            }
+        });
+    }
+
+    function showPreviewError(msg) {
+        $('#previewErrorMsg').text(msg);
+        $('#previewError').removeClass('d-none');
+    }
+
+    function renderPreviewDT(res) {
+        if (previewDtInst) { previewDtInst.destroy(); previewDtInst = null; }
+
+        /* Badge */
+        $('#previewSheetName').text(res.sheetName || '');
+        if (res.total > res.shown)
+            $('#previewBadge').text('Hiển thị ' + res.shown + ' / ' + res.total + ' dòng')
+                              .removeClass('bg-secondary').addClass('bg-warning text-dark');
+        else
+            $('#previewBadge').text(res.total + ' dòng')
+                              .removeClass('bg-warning text-dark').addClass('bg-secondary');
+
+        /* Build thead / tbody */
+        var $tbl = $('#previewDT');
+        $tbl.empty();
+
+        var $thead = $('<thead class="table-header"></thead>');
+        var $trH   = $('<tr></tr>').append('<th style="width:40px">#</th>');
+        $.each(res.headers, function (_, h) { $trH.append($('<th></th>').text(h)); });
+        $thead.append($trH);
+        $tbl.append($thead);
+
+        var $tbody = $('<tbody></tbody>');
+        $.each(res.rows, function (ri, row) {
+            var $tr = $('<tr></tr>').append(
+                $('<td class="text-center text-muted"></td>').text(ri + 1)
+            );
+            $.each(row, function (_, cell) { $tr.append($('<td></td>').text(cell)); });
+            $tbody.append($tr);
+        });
+        $tbl.append($tbody);
+
+        /* ⚑ Hiện wrap TRƯỚC khi init để DataTables đo đúng chiều rộng cột
+           (scrollX yêu cầu bảng đang visible khi tính layout header/body). */
+        $('#previewTableWrap').removeClass('d-none');
+
+        /* DataTables */
+        previewDtInst = $tbl.DataTable({
+            scrollX:        true,
+            scrollY:        '420px',
+            scrollCollapse: true,
+            paging:         true,
+            pageLength:     25,
+            lengthMenu:     [[10, 25, 50, 100], [10, 25, 50, 100]],
+            ordering:       true,
+            searching:      true,
+            autoWidth:      false,
+            fixedHeader:    false,
+            language: {
+                search:       'Tìm:',
+                lengthMenu:   'Hiển thị _MENU_ dòng',
+                info:         'Dòng _START_–_END_ / _TOTAL_',
+                infoEmpty:    'Không có dữ liệu',
+                infoFiltered: '(lọc từ _MAX_ dòng)',
+                paginate:     { first: '«', last: '»', next: '›', previous: '‹' },
+                zeroRecords:  'Không tìm thấy dữ liệu',
+                emptyTable:   'Không có dữ liệu'
+            },
+            columnDefs: [{
+                targets:     0,
+                orderable:   false,
+                searchable:  false,
+                className:   'text-center text-muted'
+            }],
+            initComplete: function () {
+                /* Sau khi render xong: tính lại width header/body cho khớp */
+                var api = this.api();
+                api.columns.adjust();
+                setTimeout(function () { api.columns.adjust(); }, 60);
+            }
+        });
+
+        /* Resize window / sidebar toggle → đồng bộ lại header ↔ body */
+        $(window).off('resize.prevDT').on('resize.prevDT', function () {
+            if (previewDtInst) previewDtInst.columns.adjust();
+        });
+    }
+
+    function clearPreview() {
+        if (previewXhr)   { previewXhr.abort(); previewXhr = null; }
+        if (previewDtInst) { previewDtInst.destroy(); previewDtInst = null; }
+        $('#previewDT').empty();
+        $('#previewSection').addClass('d-none');
+    }
+}());
+</script>
+}

@@ -1,0 +1,33 @@
+@model List<FHC.XMLCheckData.Core.Entities.DmTrangThietBiYT>
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="small text-muted">MAU_04 — Trang thiết bị y tế &nbsp;|&nbsp; <strong>@Model.Count</strong> bản ghi</span>
+    <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-success btn-dm-import" data-mau="mau04"><i class="fas fa-file-import me-1"></i>Import</button>
+        <button class="btn btn-sm btn-outline-primary btn-dm-export" data-mau="mau04"><i class="fas fa-file-excel me-1"></i>Export</button>
+        <button class="btn btn-sm btn-primary btn-dm-add" data-mau="mau04"><i class="fas fa-plus me-1"></i>Thêm mới</button>
+    </div>
+</div>
+<table class="table table-sm table-hover mb-0 dm-table w-100" style="font-size:.82rem">
+    <thead class="table-header">
+        <tr>
+            <th>STT</th><th>Mã VT</th><th>Nhóm VT</th><th>Tên VT</th><th>ĐVT</th>
+            <th>Đơn giá</th><th>Đơn giá BH</th><th>Tỷ lệ TT BH</th><th>Định mức</th>
+            <th>Hãng SX</th><th>Từ ngày</th><th>Đến ngày</th><th>Mã CSKCB</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr>
+            <td>@d.STT</td><td><code>@d.MA_VAT_TU</code></td><td>@d.NHOM_VAT_TU</td><td>@d.TEN_VAT_TU</td>
+            <td>@d.DON_VI_TINH</td><td class="text-end">@d.DON_GIA</td><td class="text-end">@d.DON_GIA_BH</td>
+            <td class="text-end">@d.TYLE_TT_BH</td><td>@d.DINH_MUC</td><td>@d.HANG_SX</td>
+            <td>@d.TU_NGAY</td><td>@d.DEN_NGAY</td><td>@d.MA_CSKCB</td>
+            <td class="text-nowrap">
+                <button class="btn btn-xs btn-outline-primary btn-dm-edit" data-mau="mau04" data-id="@d.Id"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-xs btn-outline-danger btn-dm-del" data-mau="mau04" data-id="@d.Id"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

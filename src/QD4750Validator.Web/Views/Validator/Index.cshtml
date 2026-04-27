@@ -1,0 +1,791 @@
+﻿@using FHC.XMLCheckData.Core.Constants
+@{
+    ViewData["Title"] = "Chạy Kiểm Tra";
+    bool canXmlFile   = ViewBag.CanXmlFile   == true;
+    bool canXmlFolder = ViewBag.CanXmlFolder == true;
+    bool canExcel     = ViewBag.CanExcel     == true;
+    bool canHIS       = ViewBag.CanHIS       == true;
+    bool canXml       = canXmlFile || canXmlFolder;
+    bool hasAny       = canXml || canExcel || canHIS;
+    // Tab active đầu tiên: ưu tiên XML → Excel → HIS
+    string activeTabId = canXml ? "tabXml" : (canExcel ? "tabExcel" : "tabSP");
+}
+
+<div class="page-header">
+    <h4><i class="fas fa-play-circle me-2"></i>Chạy Kiểm Tra Dữ Liệu</h4>
+</div>
+
+@if (!hasAny)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-3">
+        <i class="fas fa-lock fa-2x text-warning"></i>
+        <div>
+            <strong>Chưa được cấp quyền</strong><br/>
+            Tài khoản của bạn chưa được cấp quyền sử dụng bất kỳ chức năng kiểm tra nào.
+            Vui lòng liên hệ quản trị viên.
+        </div>
+    </div>
+}
+@if (hasAny)
+{
+<ul class="nav nav-tabs mb-4" id="srcTab">
+    @if (canXml)
+    {
+    <li class="nav-item">
+        <a class="nav-link @(activeTabId == "tabXml" ? "active" : "")" data-bs-toggle="tab" href="#tabXml">
+            <i class="fas fa-file-code me-1 text-warning"></i>XML
+        </a>
+    </li>
+    }
+    @if (canExcel)
+    {
+    <li class="nav-item">
+        <a class="nav-link @(activeTabId == "tabExcel" ? "active" : "")" data-bs-toggle="tab" href="#tabExcel">
+            <i class="fas fa-file-excel me-1 text-success"></i>Excel
+        </a>
+    </li>
+    }
+    @if (canHIS)
+    {
+    <li class="nav-item">
+        <a class="nav-link @(activeTabId == "tabSP" ? "active" : "")" data-bs-toggle="tab" href="#tabSP">
+            <i class="fas fa-hospital me-1 text-primary"></i>Lấy dữ liệu từ hệ thống HIS
+        </a>
+    </li>
+    }
+</ul>
+
+<div class="tab-content">
+    <!-- ─── XML ──────────────────────────────────────────────── -->
+    @if (canXml)
+    {
+    <div class="tab-pane fade @(activeTabId == "tabXml" ? "show active" : "")" id="tabXml">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-header"><i class="fas fa-file-code me-2 text-warning"></i>Tải Dữ Liệu XML</div>
+                    <div class="card-body">
+                        <form method="post" asp-action="LoadXml" enctype="multipart/form-data" id="formXml">
+                            @Html.AntiForgeryToken()
+
+                            <!-- Toggle nguồn (ẩn radio nếu user chỉ có 1 quyền) -->
+                            @if (canXmlFile && canXmlFolder)
+                            {
+                            <div class="mb-3">
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="xmlInputType" id="xmlTypeFile" value="file" checked/>
+                                    <label class="btn btn-outline-warning" for="xmlTypeFile">
+                                        <i class="fas fa-file-upload me-1"></i>Chọn File
+                                    </label>
+                                    <input type="radio" class="btn-check" name="xmlInputType" id="xmlTypeFolder" value="folder"/>
+                                    <label class="btn btn-outline-secondary" for="xmlTypeFolder">
+                                        <i class="fas fa-folder-open me-1"></i>Đường Dẫn Thư Mục
+                                    </label>
+                                </div>
+                            </div>
+                            }
+                            else
+                            {
+                                /* Cố định mode theo quyền có — hidden radio */
+                                if (canXmlFile)
+                                {
+                                    <input type="radio" class="d-none" name="xmlInputType" id="xmlTypeFile" value="file" checked/>
+                                    <input type="radio" class="d-none" name="xmlInputType" id="xmlTypeFolder" value="folder"/>
+                                }
+                                else
+                                {
+                                    <input type="radio" class="d-none" name="xmlInputType" id="xmlTypeFile" value="file"/>
+                                    <input type="radio" class="d-none" name="xmlInputType" id="xmlTypeFolder" value="folder" checked/>
+                                }
+                            }
+
+                            <!-- File upload -->
+                            <div id="xmlFileSection">
+                                <input type="file" id="fileXml" name="files" class="d-none" accept=".xml,.zip" multiple/>
+                                <div class="drop-zone" id="dropXml">
+                                    <div class="drop-zone-content">
+                                        <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-muted"></i>
+                                        <p class="mb-1 fw-medium">Kéo thả file vào đây hoặc chọn bên dưới</p>
+                                        <div class="d-flex flex-wrap justify-content-center gap-2 mt-2" style="pointer-events:auto">
+                                            <button type="button" class="btn btn-outline-warning btn-sm"
+                                                    onclick="document.getElementById('fileXml').click()">
+                                                <i class="fas fa-file-code me-1"></i>Chọn File .xml
+                                            </button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnPickZip"
+                                                    onclick="pickZipFile()">
+                                                <i class="fas fa-file-archive me-1"></i>Chọn File .zip
+                                            </button>
+                                            <button type="button" class="btn btn-outline-success btn-sm" id="btnPickClientFolder"
+                                                    onclick="pickClientFolder()" title="Chọn thư mục trên máy tính (Chrome/Edge)">
+                                                <i class="fas fa-folder-open me-1"></i>Chọn Thư Mục Máy Tính
+                                                <span class="badge bg-success ms-1" style="font-size:.65em">MỚI</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="xmlFileInfo" class="mt-3 d-none text-center">
+                                        <i id="xmlFileIcon" class="fas fa-file-code text-warning me-2"></i>
+                                        <span id="xmlFileName" class="fw-medium"></span>
+                                        <span id="xmlFileSize" class="text-muted ms-2 small"></span>
+                                    </div>
+                                    <!-- Danh sách file khi chọn nhiều -->
+                                    <ul id="xmlFileList" class="list-unstyled small mt-2 mb-0 d-none"
+                                        style="max-height:120px;overflow-y:auto;text-align:left;padding-left:8px"></ul>
+                                    <!-- Progress đọc folder -->
+                                    <div id="folderPickProgress" class="mt-2 d-none">
+                                        <div class="progress mb-1" style="height:6px">
+                                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                                                 id="folderPickBar" style="width:100%"></div>
+                                        </div>
+                                        <small class="text-muted" id="folderPickMsg">Đang đọc thư mục...</small>
+                                    </div>
+                                </div>
+                                <!-- Gợi ý phương pháp -->
+                                <div class="mt-2 small">
+                                    <div class="row g-1 text-center">
+                                        <div class="col-4">
+                                            <div class="p-2 rounded border border-warning-subtle bg-warning bg-opacity-10">
+                                                <i class="fas fa-file-code text-warning d-block mb-1"></i>
+                                                <span class="fw-semibold">Nhiều file .xml</span><br/>
+                                                <span class="text-muted" style="font-size:.75em">Ctrl+A để chọn tất cả</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="p-2 rounded border border-primary-subtle bg-primary bg-opacity-10">
+                                                <i class="fas fa-file-archive text-primary d-block mb-1"></i>
+                                                <span class="fw-semibold">1 file .zip</span><br/>
+                                                <span class="text-muted" style="font-size:.75em">Nén thư mục → upload</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="p-2 rounded border border-success-subtle bg-success bg-opacity-10">
+                                                <i class="fas fa-folder-open text-success d-block mb-1"></i>
+                                                <span class="fw-semibold">Thư mục</span><br/>
+                                                <span class="text-muted" style="font-size:.75em">Chrome/Edge 86+</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Folder path (đọc từ SERVER filesystem) -->
+                            <div id="xmlFolderSection" class="d-none">
+                                <label class="form-label">
+                                    Đường dẫn thư mục trên <span class="badge bg-secondary">SERVER</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="text" name="folderPath" id="folderPath" class="form-control font-monospace"
+                                           placeholder="Ví dụ: D:\Data\XML\BangKe" autocomplete="off"/>
+                                    <button type="button" class="btn btn-outline-secondary" id="btnBrowseFolder"
+                                            title="Duyệt thư mục trên server">
+                                        <i class="fas fa-folder-open me-1"></i>Duyệt…
+                                    </button>
+                                </div>
+                                <div class="form-text" id="folderXmlCount"></div>
+                                <div class="form-text text-muted">Hệ thống sẽ đọc tất cả file .xml trong thư mục và gộp dữ liệu.</div>
+                            </div>
+
+                            <div class="mt-2 text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>
+                                File XML chuẩn GIAMDINHHS/QĐ4750 — nội dung NOIDUNGFILE có thể là Base64 hoặc Raw XML.
+                                Sau khi tải sẽ hiển thị dữ liệu để xem trước trước khi kiểm tra.
+                            </div>
+                            <div id="xmlManyFilesWarning" class="alert alert-warning py-2 small mt-2 d-none">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Bạn đang chọn <strong id="xmlManyFilesCount"></strong> file.
+                                Với số lượng lớn, hãy cân nhắc dùng <strong>Đường Dẫn Thư Mục</strong>
+                                để tải nhanh hơn mà không cần truyền file qua mạng.
+                            </div>
+                            <button type="submit" class="btn btn-warning w-100 mt-3" id="btnLoadXml" disabled>
+                                <i class="fas fa-eye me-2"></i>Tải Dữ Liệu &amp; Xem Trước
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    }
+
+    <!-- Excel tab -->
+    @if (canExcel)
+    {
+    <div class="tab-pane fade @(activeTabId == "tabExcel" ? "show active" : "")" id="tabExcel">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="card shadow-sm">
+                    <div class="card-header"><i class="fas fa-file-excel me-2 text-success"></i>Upload File Excel</div>
+                    <div class="card-body">
+                        <form method="post" asp-action="UploadExcel" enctype="multipart/form-data" id="formExcel">
+                            @Html.AntiForgeryToken()
+                            <input type="file" id="fileExcel" name="file" class="d-none" accept=".xlsx,.xls" required/>
+                            <div class="drop-zone" id="dropExcel">
+                                <div class="drop-zone-content">
+                                    <i class="fas fa-cloud-upload-alt fa-3x mb-3 text-muted"></i>
+                                    <p class="mb-1 fw-medium">Kéo thả file vào đây hoặc</p>
+                                    <button type="button" class="btn btn-outline-success btn-sm"
+                                            style="pointer-events:auto"
+                                            onclick="document.getElementById('fileExcel').click()">
+                                        <i class="fas fa-folder-open me-1"></i>Chọn File Excel
+                                    </button>
+                                </div>
+                                <div id="excelFileInfo" class="mt-2 d-none">
+                                    <i class="fas fa-file-excel text-success me-2"></i>
+                                    <span id="excelFileName"></span>
+                                    <span id="excelFileSize" class="text-muted ms-2 small"></span>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>Hỗ trợ file .xlsx, .xls — tối đa 50MB. Mỗi sheet tương ứng một bảng theo QĐ4750.
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 mt-3" id="btnExcel" disabled>
+                                <i class="fas fa-play me-2"></i>Bắt Đầu Kiểm Tra
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    }
+
+    <!-- HIS tab -->
+    @if (canHIS)
+    {
+    <div class="tab-pane fade @(activeTabId == "tabSP" ? "show active" : "")" id="tabSP">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-header"><i class="fas fa-hospital me-2 text-primary"></i>Lấy Dữ Liệu Từ Hệ Thống HIS</div>
+                    <div class="card-body">
+                        <form method="post" asp-action="LoadFromHIS" id="formHIS">
+                            @Html.AntiForgeryToken()
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Từ ngày <span class="text-danger">*</span></label>
+                                    <input type="date" name="tuNgay" id="hisTuNgay" class="form-control" required
+                                           value="@DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd")"
+                                           autocomplete="off"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Đến ngày <span class="text-danger">*</span></label>
+                                    <input type="date" name="denNgay" id="hisDenNgay" class="form-control" required
+                                           value="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                           autocomplete="off"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Mã bệnh viện</label>
+                                    <input type="text" name="maBV" class="form-control" placeholder="Tùy chọn"/>
+                                </div>
+                            </div>
+
+                            <!-- Thông tin SP đang cấu hình -->
+                            @{
+                                var hisSpName = ViewBag.HisSpName as string ?? "";
+                                bool spConfigured = !string.IsNullOrWhiteSpace(hisSpName);
+                            }
+                            <div class="alert @(spConfigured ? "alert-light border" : "alert-warning") py-2 small mb-3">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="fas @(spConfigured ? "fa-database text-primary" : "fa-exclamation-triangle text-warning") mt-1 flex-shrink-0"></i>
+                                    <div>
+                                        <div class="fw-medium mb-1">Stored Procedure sẽ được gọi:</div>
+                                        @if (spConfigured)
+                                        {
+                                            <code class="text-primary">@hisSpName</code>
+                                            <div class="text-muted mt-1">
+                                                SP trả về dữ liệu 15 bảng XML.
+                                                Hệ thống sẽ hiển thị <strong>xem trước</strong> trước khi kiểm tra.
+                                                Thay đổi tại <a asp-controller="CauHinh" asp-action="StoredProc" target="_blank">Cấu Hình SP <i class="fas fa-external-link-alt fa-xs"></i></a>.
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-warning fw-medium">(Chưa cấu hình)</span>
+                                            <div class="text-muted mt-1">
+                                                Vui lòng vào <a asp-controller="CauHinh" asp-action="StoredProc">Cấu Hình SP</a> để thiết lập tên Stored Procedure.
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-muted small mb-3">
+                                <i class="fas fa-info-circle me-1 text-info"></i>
+                                Quá trình lấy dữ liệu từ HIS có thể mất vài phút tuỳ khối lượng.
+                                Vui lòng không đóng tab trình duyệt.
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100" id="btnHIS"
+                                    @(spConfigured ? "" : "disabled")>
+                                <i class="fas fa-eye me-2"></i>Tải Dữ Liệu &amp; Xem Trước
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    }
+</div>
+}
+
+<!-- ─── Folder Browser Modal ──────────────────────────────────────────────── -->
+<div class="modal fade" id="folderBrowserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0">
+                    <i class="fas fa-folder-open me-2 text-warning"></i>Chọn Thư Mục XML
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Breadcrumb / current path -->
+                <div class="border-bottom px-3 py-2 d-flex align-items-center gap-2 bg-light">
+                    <button type="button" class="btn btn-xs btn-outline-secondary" id="fbBtnUp" disabled title="Lên thư mục cha">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <code class="small flex-fill text-truncate" id="fbCurrentPath" style="max-width:500px">
+                        Đang tải...
+                    </code>
+                    <span id="fbXmlBadge" class="badge bg-warning text-dark d-none">
+                        <i class="fas fa-file-code me-1"></i><span id="fbXmlCount">0</span> file XML
+                    </span>
+                </div>
+                <!-- Folder list -->
+                <div id="fbList" style="min-height:280px;max-height:420px;overflow-y:auto">
+                    <div class="text-center text-muted py-5" id="fbLoading">
+                        <div class="spinner-border spinner-border-sm me-2"></div>Đang tải...
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <div class="text-muted small me-auto" id="fbSelectedLabel"></div>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" id="fbBtnSelect" disabled>
+                    <i class="fas fa-check me-1"></i>Chọn Thư Mục Này
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Modal -->
+<div class="modal fade" id="progressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title"><i class="fas fa-cogs fa-spin me-2 text-primary"></i>Đang Kiểm Tra Dữ Liệu</h5>
+            </div>
+            <div class="modal-body">
+                <div id="progressBang" class="fw-medium mb-2 text-truncate"></div>
+                <div class="progress mb-3" style="height:10px">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                         id="progressBar" style="width:0%"></div>
+                </div>
+                <div id="progressMsg" class="text-muted small"></div>
+                <div id="progressLog" class="mt-3 progress-log"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Drag-drop helpers
+function initDrop(dropId, inputId, infoId, nameId, sizeId, btnId) {
+    var drop = document.getElementById(dropId);
+    var input = document.getElementById(inputId);
+    var info = document.getElementById(infoId);
+    var nameEl = document.getElementById(nameId);
+    var sizeEl = document.getElementById(sizeId);
+    var btn = document.getElementById(btnId);
+
+    function showFile(file) {
+        nameEl.textContent = file.name;
+        sizeEl.textContent = '(' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+        info.classList.remove('d-none');
+        btn.disabled = false;
+    }
+    input.addEventListener('change', function() { if (this.files[0]) showFile(this.files[0]); });
+    drop.addEventListener('dragover', function(e) { e.preventDefault(); drop.classList.add('drag-over'); });
+    drop.addEventListener('dragleave', function() { drop.classList.remove('drag-over'); });
+    drop.addEventListener('drop', function(e) {
+        e.preventDefault(); drop.classList.remove('drag-over');
+        var f = e.dataTransfer.files[0];
+        if (f) { var dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; showFile(f); }
+    });
+}
+initDrop('dropExcel','fileExcel','excelFileInfo','excelFileName','excelFileSize','btnExcel');
+
+// XML tab: toggle file / folder mode + folder browser
+(function() {
+    var radios        = document.querySelectorAll('input[name="xmlInputType"]');
+    var fileSection   = document.getElementById('xmlFileSection');
+    var folderSection = document.getElementById('xmlFolderSection');
+    var btnLoad       = document.getElementById('btnLoadXml');
+    var fileInput     = document.getElementById('fileXml');
+    var folderInput   = document.getElementById('folderPath');
+    var folderXmlCount = document.getElementById('folderXmlCount');
+    var info      = document.getElementById('xmlFileInfo');
+    var nameEl    = document.getElementById('xmlFileName');
+    var sizeEl    = document.getElementById('xmlFileSize');
+    var fileList  = document.getElementById('xmlFileList');
+    var drop      = document.getElementById('dropXml');
+
+    // Khôi phục thư mục đã chọn lần trước
+    (function() {
+        var saved = localStorage.getItem('fhc_last_folder_path');
+        if (saved) {
+            folderInput.value = saved;
+            document.getElementById('xmlTypeFolder').checked = true;
+        }
+    })();
+
+    function updateMode() {
+        var isFile = document.getElementById('xmlTypeFile').checked;
+        fileSection.classList.toggle('d-none', !isFile);
+        folderSection.classList.toggle('d-none', isFile);
+        btnLoad.disabled = isFile
+            ? !(fileInput.files && fileInput.files.length > 0)
+            : !folderInput.value.trim();
+    }
+    radios.forEach(function(r) { r.addEventListener('change', updateMode); });
+
+    var manyFilesWarning = document.getElementById('xmlManyFilesWarning');
+    var manyFilesCount   = document.getElementById('xmlManyFilesCount');
+
+    // Hiển thị thông tin file(s) đã chọn
+    function showXmlFiles(fileArr) {
+        if (!fileArr || fileArr.length === 0) return;
+        var totalBytes = fileArr.reduce(function(s, f) { return s + f.size; }, 0);
+        var isZip = fileArr.length === 1 && fileArr[0].name.toLowerCase().endsWith('.zip');
+        if (isZip) {
+            document.getElementById('xmlFileIcon').className = 'fas fa-file-archive text-primary me-2';
+            nameEl.textContent = fileArr[0].name;
+            sizeEl.textContent = '(' + (fileArr[0].size/1024/1024).toFixed(2) + ' MB)';
+            info.classList.remove('d-none');
+            fileList.classList.add('d-none');
+            manyFilesWarning.classList.add('d-none');
+            btnLoad.disabled = false;
+            return;
+        }
+        document.getElementById('xmlFileIcon').className = 'fas fa-file-code text-warning me-2';
+        if (fileArr.length === 1) {
+            nameEl.textContent = fileArr[0].name;
+            sizeEl.textContent = '(' + (fileArr[0].size/1024/1024).toFixed(2) + ' MB)';
+            info.classList.remove('d-none');
+            fileList.classList.add('d-none');
+        } else {
+            nameEl.textContent = fileArr.length + ' file XML đã chọn';
+            sizeEl.textContent = '(tổng ' + (totalBytes/1024/1024).toFixed(2) + ' MB)';
+            info.classList.remove('d-none');
+            // Danh sách từng file — chỉ hiện tối đa 200 file trong UI, tránh DOM quá nặng
+            var preview = fileArr.slice(0, 200);
+            var more    = fileArr.length - preview.length;
+            fileList.innerHTML = preview.map(function(f) {
+                return '<li><i class="fas fa-file-code text-warning me-1"></i>'
+                    + escXmlHtml(f.name)
+                    + ' <span class="text-muted">(' + (f.size/1024/1024).toFixed(2) + ' MB)</span></li>';
+            }).join('')
+            + (more > 0 ? '<li class="text-muted fst-italic">... và ' + more + ' file nữa</li>' : '');
+            fileList.classList.remove('d-none');
+        }
+        // Cảnh báo khi số lượng file lớn (> 500)
+        if (fileArr.length > 500) {
+            manyFilesCount.textContent = fileArr.length.toLocaleString('vi-VN');
+            manyFilesWarning.classList.remove('d-none');
+        } else {
+            manyFilesWarning.classList.add('d-none');
+        }
+        btnLoad.disabled = false;
+    }
+    function escXmlHtml(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ── Expose ra global scope để onclick="" gọi được ───────────────────────
+    // ── Chọn file ZIP (mở hộp thoại chỉ chọn .zip) ──────────────────────────
+    window.pickZipFile = function pickZipFile() {
+        var tmpInput = document.createElement('input');
+        tmpInput.type = 'file';
+        tmpInput.accept = '.zip';
+        tmpInput.onchange = function() {
+            if (!this.files[0]) return;
+            var dt = new DataTransfer();
+            dt.items.add(this.files[0]);
+            fileInput.files = dt.files;
+            showXmlFiles(Array.from(this.files));
+        };
+        tmpInput.click();
+    }
+
+    // ── Chọn thư mục từ MÁY CLIENT (File System Access API — Chrome/Edge 86+) ─
+    window.pickClientFolder = async function pickClientFolder() {
+        if (!window.showDirectoryPicker) {
+            alert('Tính năng này chỉ hỗ trợ trên Chrome hoặc Edge phiên bản 86 trở lên.\n\nVui lòng dùng:\n• "Chọn File .xml" → Ctrl+A chọn tất cả, hoặc\n• Nén thư mục thành .zip rồi dùng "Chọn File .zip"');
+            return;
+        }
+        var progress = document.getElementById('folderPickProgress');
+        var bar      = document.getElementById('folderPickBar');
+        var msg      = document.getElementById('folderPickMsg');
+        var btnPick  = document.getElementById('btnPickClientFolder');
+        btnPick.disabled = true;
+        progress.classList.remove('d-none');
+        msg.textContent  = 'Đang mở hộp thoại chọn thư mục...';
+        try {
+            var dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+            msg.textContent = 'Đang đọc danh sách file...';
+            var xmlFiles = [];
+            // Đọc tất cả XML trong thư mục (không đệ quy — chỉ cấp 1)
+            for await (var entry of dirHandle.values()) {
+                if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.xml')) {
+                    var file = await entry.getFile();
+                    xmlFiles.push(file);
+                    if (xmlFiles.length % 100 === 0)
+                        msg.textContent = 'Đã đọc ' + xmlFiles.length + ' file...';
+                }
+            }
+            if (xmlFiles.length === 0) {
+                alert('Không tìm thấy file .xml nào trong thư mục "' + dirHandle.name + '".');
+                return;
+            }
+            msg.textContent = 'Đang chuẩn bị ' + xmlFiles.length + ' file...';
+            var dt = new DataTransfer();
+            xmlFiles.forEach(function(f) { dt.items.add(f); });
+            fileInput.files = dt.files;
+            showXmlFiles(xmlFiles);
+        } catch (err) {
+            if (err.name !== 'AbortError')
+                alert('Lỗi khi đọc thư mục: ' + err.message);
+        } finally {
+            progress.classList.add('d-none');
+            btnPick.disabled = false;
+        }
+    }
+
+    // File selected
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) showXmlFiles(Array.from(this.files));
+    });
+
+    // Folder path typed manually
+    folderInput.addEventListener('input', function() {
+        btnLoad.disabled = !this.value.trim();
+        folderXmlCount.textContent = '';
+    });
+    folderInput.addEventListener('blur', function() {
+        var v = this.value.trim();
+        if (v) localStorage.setItem('fhc_last_folder_path', v);
+    });
+
+    // Drag-drop for file(s)
+    drop.addEventListener('dragover', function(e) { e.preventDefault(); drop.classList.add('drag-over'); });
+    drop.addEventListener('dragleave', function() { drop.classList.remove('drag-over'); });
+    drop.addEventListener('drop', function(e) {
+        e.preventDefault(); drop.classList.remove('drag-over');
+        var dropped = Array.from(e.dataTransfer.files).filter(function(f) {
+            var n = f.name.toLowerCase();
+            return n.endsWith('.xml') || n.endsWith('.zip');
+        });
+        if (dropped.length > 0) {
+            // Nếu thả ZIP cùng file khác → chỉ lấy ZIP
+            var zips = dropped.filter(function(f) { return f.name.toLowerCase().endsWith('.zip'); });
+            var final = zips.length === 1 ? zips : dropped.filter(function(f) { return f.name.toLowerCase().endsWith('.xml'); });
+            var dt = new DataTransfer();
+            final.forEach(function(f) { dt.items.add(f); });
+            fileInput.files = dt.files;
+            showXmlFiles(final);
+        }
+    });
+
+    // Show loading on submit
+    document.getElementById('formXml').addEventListener('submit', function() {
+        btnLoad.disabled = true;
+        btnLoad.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang tải...';
+    });
+
+    // ── Folder Browser ────────────────────────────────────────────────────
+    var fbModal      = new bootstrap.Modal(document.getElementById('folderBrowserModal'));
+    var fbList       = document.getElementById('fbList');
+    var fbCurrentPath = document.getElementById('fbCurrentPath');
+    var fbBtnUp      = document.getElementById('fbBtnUp');
+    var fbBtnSelect  = document.getElementById('fbBtnSelect');
+    var fbSelectedLbl= document.getElementById('fbSelectedLabel');
+    var fbXmlBadge   = document.getElementById('fbXmlBadge');
+    var fbXmlCountEl = document.getElementById('fbXmlCount');
+    var fbParentPath = null;
+    var fbActivePath = null;   // thư mục đang xem
+    var fbSelectedPath = null; // thư mục user muốn chọn
+
+    document.getElementById('btnBrowseFolder').addEventListener('click', function() {
+        fbSelectedPath = null;
+        fbBtnSelect.disabled = true;
+        fbSelectedLbl.textContent = '';
+        // Mở tại đường dẫn đang có trong input (nếu có), không thì root
+        var startPath = folderInput.value.trim() || null;
+        fbModal.show();
+        fbNavigate(startPath);
+    });
+
+    fbBtnUp.addEventListener('click', function() {
+        if (fbParentPath !== null) fbNavigate(fbParentPath);
+        else fbNavigate(null);
+    });
+
+    fbBtnSelect.addEventListener('click', function() {
+        if (!fbSelectedPath) return;
+        folderInput.value = fbSelectedPath;
+        localStorage.setItem('fhc_last_folder_path', fbSelectedPath);
+        btnLoad.disabled  = false;
+        // Hiển thị số file XML
+        var n = parseInt(fbXmlCountEl.textContent) || 0;
+        if (fbSelectedPath === fbActivePath && n > 0) {
+            folderXmlCount.innerHTML = '<i class="fas fa-file-code me-1 text-warning"></i>' + n + ' file XML trong thư mục này.';
+        } else {
+            folderXmlCount.textContent = '';
+        }
+        fbModal.hide();
+    });
+
+    function fbNavigate(path) {
+        fbList.innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Đang tải...</div>';
+        fbCurrentPath.textContent = path || 'Máy tính';
+        fbBtnUp.disabled = true;
+        fbXmlBadge.classList.add('d-none');
+        fbActivePath = path;
+
+        var url = '/Validator/BrowseFolders' + (path ? '?path=' + encodeURIComponent(path) : '');
+        fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (!data.ok) {
+                    fbList.innerHTML = '<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle me-2"></i>' + (data.error || 'Lỗi không xác định') + '</div>';
+                    return;
+                }
+                fbParentPath = data.parent || null;
+                fbBtnUp.disabled = (fbParentPath === null && path !== null) ? false : (fbParentPath === null);
+                fbCurrentPath.textContent = data.current || 'Máy tính';
+
+                // XML count badge
+                if (data.xmlCount > 0) {
+                    fbXmlCountEl.textContent = data.xmlCount;
+                    fbXmlBadge.classList.remove('d-none');
+                } else {
+                    fbXmlBadge.classList.add('d-none');
+                }
+
+                if (!data.items || data.items.length === 0) {
+                    fbList.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-folder me-2"></i>Thư mục trống</div>';
+                    // Vẫn cho phép chọn thư mục hiện tại nếu có XML
+                    if (data.xmlCount > 0) fbMarkSelected(data.current, data.xmlCount);
+                    return;
+                }
+
+                var html = '<div class="list-group list-group-flush">';
+                // Nút "Chọn thư mục hiện tại" nếu có file XML
+                if (data.current && data.xmlCount > 0) {
+                    html += '<button type="button" class="list-group-item list-group-item-action list-group-item-warning py-2 small fw-medium fb-select-current" data-path="' + escHtml(data.current) + '" data-xmlcount="' + data.xmlCount + '">'
+                          + '<i class="fas fa-check-circle me-2"></i>Chọn thư mục này (' + data.xmlCount + ' file XML)'
+                          + '</button>';
+                }
+                data.items.forEach(function(item) {
+                    var icon   = item.type === 'drive' ? 'fas fa-hdd text-secondary' : 'fas fa-folder text-warning';
+                    var arrow  = item.hasChildren ? '<i class="fas fa-chevron-right text-muted ms-auto"></i>' : '';
+                    html += '<button type="button" class="list-group-item list-group-item-action py-2 d-flex align-items-center gap-2 fb-item" data-path="' + escHtml(item.path) + '">'
+                          + '<i class="' + icon + '"></i>'
+                          + '<span class="flex-fill text-start small">' + escHtml(item.name) + '</span>'
+                          + arrow
+                          + '</button>';
+                });
+                html += '</div>';
+                fbList.innerHTML = html;
+
+                // Click thư mục → navigate
+                fbList.querySelectorAll('.fb-item').forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        fbNavigate(this.getAttribute('data-path'));
+                    });
+                });
+                // Click "Chọn thư mục này"
+                fbList.querySelectorAll('.fb-select-current').forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        fbMarkSelected(this.getAttribute('data-path'), parseInt(this.getAttribute('data-xmlcount')));
+                    });
+                });
+            })
+            .catch(function(err) {
+                fbList.innerHTML = '<div class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle me-2"></i>' + err + '</div>';
+            });
+    }
+
+    function fbMarkSelected(path, xmlCount) {
+        fbSelectedPath = path;
+        fbBtnSelect.disabled = false;
+        fbSelectedLbl.innerHTML = '<i class="fas fa-folder-open text-warning me-1"></i>'
+            + '<strong>' + escHtml(path) + '</strong>'
+            + (xmlCount > 0 ? ' &nbsp;<span class="badge bg-warning text-dark">' + xmlCount + ' XML</span>' : '');
+    }
+
+    function escHtml(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+})();
+
+// Excel: show progress modal on submit
+document.getElementById('formExcel')?.addEventListener('submit', function() {
+    var modal = new bootstrap.Modal(document.getElementById('progressModal'));
+    modal.show();
+    startSignalR();
+});
+
+// HIS: show loading state while SP is executing (no SignalR — data load phase)
+(function() {
+    var formHIS = document.getElementById('formHIS');
+    if (!formHIS) return;
+    formHIS.addEventListener('submit', function() {
+        var btn = document.getElementById('btnHIS');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lấy dữ liệu từ HIS...';
+        }
+        // Overlay toàn trang
+        var overlay = document.createElement('div');
+        overlay.id = 'hisLoadingOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;' +
+            'display:flex;align-items:center;justify-content:center';
+        overlay.innerHTML =
+            '<div class="bg-white rounded-3 shadow-lg p-4 text-center" style="min-width:320px;max-width:440px">' +
+            '<div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem"></div>' +
+            '<div class="fw-semibold fs-5 mb-1">Đang lấy dữ liệu từ HIS</div>' +
+            '<div class="text-muted small">Vui lòng không đóng tab này.<br/>Quá trình có thể mất vài phút...</div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+    });
+})();
+
+// SignalR progress
+function startSignalR() {
+    if (typeof signalR === 'undefined') return;
+    var conn = new signalR.HubConnectionBuilder().withUrl('/validationHub').build();
+    var total = @BangCode.All.Length;
+    var done = 0;
+    conn.on('Progress', function(bangCode, current, totalRows, msg) {
+        done++;
+        var pct = Math.round(done / total * 100);
+        document.getElementById('progressBar').style.width = pct + '%';
+        document.getElementById('progressBang').textContent = bangCode;
+        document.getElementById('progressMsg').textContent = msg || '';
+        var log = document.getElementById('progressLog');
+        var line = document.createElement('div');
+        line.className = 'small text-muted';
+        line.innerHTML = '<i class="fas fa-check text-success me-1"></i>' + bangCode + ' — ' + totalRows + ' dòng';
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+    });
+    conn.start().catch(function() {});
+}
+</script>
+}

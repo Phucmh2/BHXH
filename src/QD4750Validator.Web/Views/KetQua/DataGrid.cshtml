@@ -1,0 +1,299 @@
+@using FHC.XMLCheckData.Core.Constants
+@{
+    ViewData["Title"] = "Dữ Liệu Gốc — " + ViewBag.TenPhien;
+    Guid     phienId    = ViewBag.PhienId;
+    string   sourceName = ViewBag.SourceName ?? "";
+    string   tenPhien   = ViewBag.TenPhien   ?? "";
+    DateTime ngayTao    = ViewBag.NgayTao;
+
+    int  totalRows   = (int)(ViewBag.TotalRows   ?? 0);
+    int  totalTables = (int)(ViewBag.TotalTables ?? 0);
+    int  b1RowCount  = (int)(ViewBag.B1RowCount  ?? 0);
+    var  b1Sums      = ViewBag.B1Sums    as Dictionary<string, double>;
+    var  sumFields   = ViewBag.SumFields as string[];
+    var  sumLabels   = ViewBag.SumLabels as Dictionary<string, string>;
+    string metaJson  = ViewBag.TableMetaJson ?? "[]";
+}
+
+<!-- ─── Action bar ────────────────────────────────────────────────────────── -->
+<div class="page-header mb-3">
+    <div>
+        <h4><i class="fas fa-table me-2"></i>Dữ Liệu Gốc</h4>
+        <small class="text-muted">
+            <i class="fas fa-calendar me-1"></i>@ngayTao.ToString("dd/MM/yyyy HH:mm")
+            &nbsp;·&nbsp;
+            <i class="fas fa-file-code me-1"></i>@sourceName
+            &nbsp;·&nbsp;
+            @totalRows.ToString("N0") dòng / @totalTables bảng
+        </small>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <a asp-action="Index" asp-route-id="@phienId" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Kết Quả Kiểm Tra
+        </a>
+        <a asp-action="ExportDataGridExcel" asp-route-id="@phienId" class="btn btn-sm btn-success">
+            <i class="fas fa-file-excel me-1"></i>Xuất Excel
+        </a>
+    </div>
+</div>
+
+<!-- ─── Bảng 1 Financial Summary ─────────────────────────────────────────── -->
+@if (b1RowCount > 0 && b1Sums != null && sumFields != null)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header">
+            <i class="fas fa-calculator me-2"></i>Tổng Hợp Tài Chính — Bảng 1
+            <span class="badge bg-secondary ms-2">@b1RowCount.ToString("N0") hồ sơ</span>
+        </div>
+        <div class="card-body py-3">
+            <div class="row g-3">
+                @foreach (var f in sumFields)
+                {
+                    var sum = b1Sums.GetValueOrDefault(f, 0);
+                    var lbl = sumLabels?.GetValueOrDefault(f, f) ?? f;
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="border rounded p-2 text-center h-100">
+                            <div class="text-muted small mb-1">@lbl</div>
+                            <div class="fw-bold" style="font-size:1rem">@sum.ToString("N0")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ─── Tab buttons (built by JS) ────────────────────────────────────────── -->
+<div class="card shadow-sm mb-3" id="tabButtonsCard" style="display:none">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center" id="tabButtonsContainer">
+            <span class="fw-medium me-1 text-muted" style="white-space:nowrap">
+                <i class="fas fa-table me-1"></i>Chọn bảng:
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Grid card ────────────────────────────────────────────────────────── -->
+<div class="card shadow-sm" id="gridCard" style="display:none">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span id="gridCardTitle">
+            <i class="fas fa-table me-2"></i><strong></strong>
+        </span>
+        <small class="text-muted d-none d-md-inline">
+            <i class="fas fa-mouse-pointer me-1 text-info"></i>Click dòng để chọn/bỏ chọn
+        </small>
+    </div>
+    <div id="tabContentWrapper">
+        <div class="text-center p-5 text-muted" id="initialLoader">
+            <span class="spinner-border text-primary d-block mx-auto mb-3" style="width:2rem;height:2rem"></span>
+            <div>Đang tải dữ liệu...</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+/* Filter row */
+.preview-table thead .filter-row th { background: #f0f4ff; }
+.preview-table thead .filter-row th input { background: #fff; }
+
+/* Row highlight — must target <td> because Bootstrap 5 .table-hover
+   applies bg via CSS var on each td, not on the tr element */
+.preview-table tbody tr.row-selected > td {
+    background-color: #fff3cd !important;
+}
+.preview-table tbody tr:hover { cursor: pointer; }
+
+/* DataTables pagination */
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 2px 8px !important; margin: 0 1px !important;
+}
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter { font-size: .85rem; }
+
+/* Pane cache: hidden panes kept in DOM so DT state is preserved */
+.tab-pane-cached { display: none !important; }
+</style>
+<script>
+(function () {
+    'use strict';
+
+    var tableMeta = @Html.Raw(metaJson);  // [{index, tenBang, rowCount, title}]
+    var phienId   = '@phienId';
+
+    // paneStore[idx] = { el: HTMLElement, dt: DataTable|null }
+    var paneStore = {};
+    var activeIdx = -1;
+
+    var wrapper   = document.getElementById('tabContentWrapper');
+
+    // ── Build tab buttons ────────────────────────────────────────────────
+    function buildTabs() {
+        if (!tableMeta || !tableMeta.length) return;
+        var container = document.getElementById('tabButtonsContainer');
+        document.getElementById('tabButtonsCard').style.display = '';
+        document.getElementById('gridCard').style.display = '';
+
+        tableMeta.forEach(function (m) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm tab-sel-btn ' + (m.index === 0 ? 'btn-primary' : 'btn-outline-secondary');
+            btn.dataset.paneIndex = m.index;
+            btn.dataset.tableName = m.tenBang;
+            btn.dataset.tabTitle  = m.title;
+            btn.dataset.tabRows   = m.rowCount.toLocaleString('vi-VN');
+            btn.innerHTML =
+                m.tenBang +
+                '<span class="badge ms-1 tab-badge ' +
+                (m.index === 0 ? 'bg-white text-primary' : 'bg-secondary') + '">' +
+                m.rowCount.toLocaleString('vi-VN') + '</span>';
+            btn.addEventListener('click', function () { switchTab(this); });
+            container.appendChild(btn);
+        });
+    }
+
+    // ── Initialise DataTable on a visible table element ──────────────────
+    function initDt(tblEl) {
+        var dt = $(tblEl).DataTable({
+            pageLength   : 100,
+            lengthMenu   : [[50, 100, 200, 500, -1], [50, 100, 200, 500, 'Tất cả']],
+            scrollX      : true,
+            orderCellsTop: true,
+            columnDefs   : [{ orderable: false, searchable: false, targets: 0 }],
+            language: {
+                search      : '<i class="fas fa-search me-1"></i>Tìm:',
+                lengthMenu  : 'Hiển thị _MENU_ dòng/trang',
+                info        : 'Dòng <b>_START_</b>–<b>_END_</b> / <b>_TOTAL_</b>',
+                infoEmpty   : 'Không có dữ liệu',
+                infoFiltered: '(lọc từ _MAX_ dòng)',
+                zeroRecords : 'Không tìm thấy dữ liệu phù hợp',
+                paginate    : { first: '«', previous: '‹', next: '›', last: '»' }
+            },
+            dom: '<"row align-items-center py-2 px-3"<"col-auto"l><"col"f>>rt' +
+                 '<"row align-items-center py-2 px-3"<"col"i><"col-auto"p>>',
+            initComplete: function () {
+                var api = this.api();
+                $(tblEl).find('.col-filter').each(function () {
+                    var colIdx = parseInt($(this).data('col-index'), 10);
+                    var col    = api.column(colIdx);
+                    $(this).off('input keyup').on('input keyup', function () {
+                        if (col.search() !== this.value) col.search(this.value).draw();
+                    });
+                });
+            }
+        });
+        // Row click highlight via DataTables delegated event
+        dt.on('click', 'tbody tr', function () {
+            $(this).toggleClass('row-selected');
+        });
+        return dt;
+    }
+
+    // ── Load pane content via AJAX, then cache in DOM ────────────────────
+    function loadPane(idx, m, onDone) {
+        // Create a dedicated pane div (kept in DOM after load)
+        var paneEl = document.createElement('div');
+        paneEl.className = 'tab-pane-cached';
+        wrapper.appendChild(paneEl);
+        paneStore[idx] = { el: paneEl, dt: null };
+
+        // Show spinner in wrapper while fetching
+        document.getElementById('initialLoader') &&
+            document.getElementById('initialLoader').remove();
+        var spinner = document.createElement('div');
+        spinner.id = 'paneSpinner';
+        spinner.className = 'text-center p-5 text-muted';
+        spinner.innerHTML =
+            '<span class="spinner-border text-primary d-block mx-auto mb-3" style="width:2rem;height:2rem"></span>' +
+            '<div>Đang tải <strong>' + m.tenBang + '</strong>… (' +
+            m.rowCount.toLocaleString('vi-VN') + ' dòng)</div>';
+        wrapper.insertBefore(spinner, paneEl);
+
+        fetch('/KetQua/GetTablePane?id=' + encodeURIComponent(phienId) +
+              '&tableName=' + encodeURIComponent(m.tenBang), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+            spinner.remove();
+            paneEl.innerHTML = html;
+            var tblEl = paneEl.querySelector('table.preview-table');
+            if (tblEl) paneStore[idx].dt = initDt(tblEl);
+            if (onDone) onDone();
+        })
+        .catch(function () {
+            spinner.remove();
+            paneEl.innerHTML =
+                '<div class="alert alert-danger m-3">' +
+                '<i class="fas fa-exclamation-circle me-2"></i>Không thể tải dữ liệu. Vui lòng thử lại.</div>';
+            if (onDone) onDone();
+        });
+    }
+
+    // ── Show a pane (hide all others), trigger lazy-load if needed ───────
+    function showPane(idx) {
+        // Hide current visible pane
+        Object.keys(paneStore).forEach(function (k) {
+            paneStore[k].el.classList.add('tab-pane-cached');
+        });
+
+        var entry = paneStore[idx];
+        if (!entry) return;   // not yet loaded — loadPane callback will show it
+
+        entry.el.classList.remove('tab-pane-cached');
+        if (entry.dt) {
+            entry.dt.columns.adjust().draw(false);
+        }
+    }
+
+    // ── Update tab button active styles + header ─────────────────────────
+    function activateBtn(btn) {
+        document.querySelectorAll('.tab-sel-btn').forEach(function (b) {
+            var active = (b === btn);
+            b.classList.toggle('btn-primary',           active);
+            b.classList.toggle('btn-outline-secondary', !active);
+            var badge = b.querySelector('.tab-badge');
+            if (badge) {
+                badge.classList.toggle('bg-white',    active);
+                badge.classList.toggle('text-primary', active);
+                badge.classList.toggle('bg-secondary', !active);
+            }
+        });
+        document.getElementById('gridCardTitle').innerHTML =
+            '<i class="fas fa-table me-2"></i><strong>' + btn.dataset.tabTitle + '</strong>' +
+            '<span class="badge bg-secondary ms-2">' + btn.dataset.tabRows + ' dòng</span>';
+    }
+
+    // ── Main tab switch ──────────────────────────────────────────────────
+    function switchTab(btn) {
+        var idx = parseInt(btn.dataset.paneIndex, 10);
+        activateBtn(btn);
+
+        var m = tableMeta[idx];
+        if (paneStore[idx]) {
+            // Already loaded — just show it
+            showPane(idx);
+        } else {
+            // Load for the first time
+            loadPane(idx, m, function () { showPane(idx); });
+        }
+        activeIdx = idx;
+    }
+
+    // ── Boot ─────────────────────────────────────────────────────────────
+    $(function () {
+        buildTabs();
+        if (tableMeta.length > 0) {
+            // Auto-load first tab
+            var firstBtn = document.querySelector('.tab-sel-btn');
+            if (firstBtn) activateBtn(firstBtn);
+            loadPane(0, tableMeta[0], function () { showPane(0); });
+            activeIdx = 0;
+        }
+    });
+
+})();
+</script>
+}

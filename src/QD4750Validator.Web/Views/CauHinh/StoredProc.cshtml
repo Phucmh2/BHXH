@@ -1,0 +1,285 @@
+@using FHC.XMLCheckData.Core.Constants
+@{
+    ViewData["Title"] = "Cấu Hình Stored Procedure";
+    var spName       = ViewBag.StoredProcName as string ?? "";
+    var mapping      = ViewBag.ResultSetMapping as List<string> ?? new List<string>();
+    var allBangCodes = ViewBag.AllBangCodes as Dictionary<string, string>
+                       ?? new Dictionary<string, string>();
+}
+
+<div class="page-header">
+    <h4><i class="fas fa-cogs me-2"></i>Cấu Hình Stored Procedure</h4>
+</div>
+
+<div class="row g-4">
+    <!-- ── Cấu hình SP + Result Set Mapping ───────────────────────────────── -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span><i class="fas fa-database me-2 text-primary"></i>Stored Procedure &amp; Ánh Xạ Result Set</span>
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="testSP()">
+                    <i class="fas fa-vial me-1"></i>Test SP
+                </button>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="UpdateSP" id="formSP">
+                    @Html.AntiForgeryToken()
+
+                    <!-- SP Name -->
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">
+                            Tên Stored Procedure
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="spNameInput" name="storedProcName"
+                               class="form-control font-monospace"
+                               value="@spName"
+                               placeholder="vd: sp_export_all_qd4750"
+                               required/>
+                        <div class="form-text">
+                            SP này sẽ được gọi với tham số <code>@@TuNgay</code>, <code>@@DenNgay</code>, <code>@@MaBV</code>
+                            và phải trả về nhiều result sets theo thứ tự cấu hình bên dưới.
+                        </div>
+                    </div>
+
+                    <!-- Result Set Mapping -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-medium mb-0">
+                                Ánh Xạ Result Set → Bảng XML
+                            </label>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addRow()">
+                                <i class="fas fa-plus me-1"></i>Thêm dòng
+                            </button>
+                        </div>
+                        <div class="alert alert-info py-2 small mb-2">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Kéo <i class="fas fa-grip-vertical"></i> để thay đổi thứ tự.
+                            Result set #1 của SP sẽ được đọc vào bảng ở dòng đầu tiên, v.v.
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-2" id="mappingTable">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th style="width:36px"></th>
+                                        <th style="width:80px" class="text-center">Result Set</th>
+                                        <th>Bảng XML (Bang Code)</th>
+                                        <th>Tên bảng</th>
+                                        <th style="width:50px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mappingBody">
+                                @for (int i = 0; i < mapping.Count; i++)
+                                {
+                                    var code = mapping[i];
+                                    var ten  = allBangCodes.GetValueOrDefault(code, "");
+                                    <tr class="mapping-row" draggable="true">
+                                        <td class="text-center align-middle drag-handle" style="cursor:grab">
+                                            <i class="fas fa-grip-vertical text-muted"></i>
+                                        </td>
+                                        <td class="text-center align-middle fw-bold text-muted rs-index">@(i+1)</td>
+                                        <td class="align-middle">
+                                            <select class="form-select form-select-sm font-monospace bang-select">
+                                                <option value="">— Bỏ qua —</option>
+                                                @foreach (var kv in allBangCodes)
+                                                {
+                                                    if (kv.Key == code)
+                                                    {
+                                                        <option value="@kv.Key" selected="selected">@kv.Key</option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@kv.Key">@kv.Key</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </td>
+                                        <td class="align-middle small text-muted bang-ten">@ten</td>
+                                        <td class="text-center align-middle">
+                                            <button type="button" class="btn btn-xs btn-outline-danger" onclick="removeRow(this)" title="Xóa dòng">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Hidden field chứa JSON mapping sẽ submit -->
+                        <input type="hidden" name="resultSetMappingJson" id="resultSetMappingJson"/>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" onclick="buildMappingJson()">
+                        <i class="fas fa-save me-2"></i>Lưu Cấu Hình
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Connection String + Test ───────────────────────────────────────── -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header"><i class="fas fa-plug me-2"></i>Connection String</div>
+            <div class="card-body">
+                <form method="post" asp-action="UpdateConnection">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label small">Connection String</label>
+                        <textarea name="connectionString" class="form-control font-monospace"
+                                  rows="5" style="font-size:.78rem">@ViewBag.ConnectionString</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Timeout (giây)</label>
+                        <input type="number" name="timeout" class="form-control" value="@ViewBag.Timeout" min="5" max="600"/>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                            <i class="fas fa-save me-1"></i>Lưu
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="testConnection()">
+                            <i class="fas fa-plug me-1"></i>Test
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Test result -->
+        <div id="testResult" class="d-none mb-3">
+            <div class="alert mb-0" id="testResultAlert"></div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">
+                    <i class="fas fa-info-circle me-1 text-primary"></i>
+                    Cấu hình lưu vào <strong>datasource-config.json</strong>, áp dụng ngay không cần khởi động lại.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var ALL_BANG_CODES = @Html.Raw(
+    System.Text.Json.JsonSerializer.Serialize(
+        (ViewBag.AllBangCodes as Dictionary<string,string>) ?? new Dictionary<string,string>()));
+
+// ── Drag & drop reorder ──────────────────────────────────────────────────────
+var tbody = document.getElementById('mappingBody');
+var draggingRow = null;
+
+tbody.addEventListener('dragstart', function(e) {
+    draggingRow = e.target.closest('tr');
+    draggingRow.classList.add('opacity-50');
+});
+tbody.addEventListener('dragend', function() {
+    if (draggingRow) { draggingRow.classList.remove('opacity-50'); draggingRow = null; }
+    reindexRows();
+});
+tbody.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    var row = e.target.closest('tr');
+    if (row && row !== draggingRow && row.classList.contains('mapping-row')) {
+        var rect = row.getBoundingClientRect();
+        var mid  = (rect.top + rect.bottom) / 2;
+        if (e.clientY < mid) tbody.insertBefore(draggingRow, row);
+        else tbody.insertBefore(draggingRow, row.nextSibling);
+    }
+});
+
+function reindexRows() {
+    var rows = tbody.querySelectorAll('.mapping-row');
+    rows.forEach(function(r, i) {
+        r.querySelector('.rs-index').textContent = i + 1;
+    });
+}
+
+// ── Select change → cập nhật tên bảng ───────────────────────────────────────
+tbody.addEventListener('change', function(e) {
+    if (e.target.classList.contains('bang-select')) {
+        var code = e.target.value;
+        var tenEl = e.target.closest('tr').querySelector('.bang-ten');
+        tenEl.textContent = code ? (ALL_BANG_CODES[code] || '') : '';
+    }
+});
+
+// ── Thêm dòng mới ────────────────────────────────────────────────────────────
+function addRow() {
+    var idx = tbody.querySelectorAll('.mapping-row').length + 1;
+    var opts = '<option value="">— Bỏ qua —</option>';
+    Object.keys(ALL_BANG_CODES).forEach(function(k) {
+        opts += '<option value="' + k + '">' + k + '</option>';
+    });
+    var tr = document.createElement('tr');
+    tr.className = 'mapping-row';
+    tr.setAttribute('draggable', 'true');
+    tr.innerHTML =
+        '<td class="text-center align-middle drag-handle" style="cursor:grab"><i class="fas fa-grip-vertical text-muted"></i></td>' +
+        '<td class="text-center align-middle fw-bold text-muted rs-index">' + idx + '</td>' +
+        '<td class="align-middle"><select class="form-select form-select-sm font-monospace bang-select">' + opts + '</select></td>' +
+        '<td class="align-middle small text-muted bang-ten"></td>' +
+        '<td class="text-center align-middle"><button type="button" class="btn btn-xs btn-outline-danger" onclick="removeRow(this)" title="Xóa dòng"><i class="fas fa-times"></i></button></td>';
+    tbody.appendChild(tr);
+}
+
+function removeRow(btn) {
+    btn.closest('tr').remove();
+    reindexRows();
+}
+
+// ── Build JSON trước khi submit ───────────────────────────────────────────────
+function buildMappingJson() {
+    var codes = [];
+    tbody.querySelectorAll('.mapping-row .bang-select').forEach(function(sel) {
+        if (sel.value) codes.push(sel.value);
+    });
+    document.getElementById('resultSetMappingJson').value = JSON.stringify(codes);
+}
+
+// ── Test SP ───────────────────────────────────────────────────────────────────
+function testSP() {
+    var spName = document.getElementById('spNameInput').value.trim();
+    if (!spName) { showToast('Vui lòng nhập tên SP trước khi test.', 'warning'); return; }
+    showToast('Đang test SP...', 'info');
+    var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    fetch('/CauHinh/TestSP', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+        body: JSON.stringify(spName)
+    }).then(function(r) { return r.json(); })
+      .then(function(d) { showToast(d.message, d.success ? 'success' : 'danger'); });
+}
+
+// ── Test Connection ───────────────────────────────────────────────────────────
+function testConnection() {
+    var cs = document.querySelector('textarea[name="connectionString"]').value;
+    showToast('Đang kiểm tra kết nối...', 'info');
+    fetch('/CauHinh/TestConnection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cs)
+    }).then(function(r) { return r.json(); })
+      .then(function(d) {
+        var el  = document.getElementById('testResultAlert');
+        el.className = 'alert mb-0 alert-' + (d.success ? 'success' : 'danger');
+        el.innerHTML = '<i class="fas fa-' + (d.success ? 'check-circle' : 'times-circle') + ' me-2"></i>' + d.message;
+        document.getElementById('testResult').classList.remove('d-none');
+    });
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type) {
+    var t = document.createElement('div');
+    t.className = 'toast-msg toast-' + type;
+    t.innerHTML = msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.classList.add('show'); }, 10);
+    setTimeout(function() { t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 300); }, 3500);
+}
+</script>
+}

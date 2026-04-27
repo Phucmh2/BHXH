@@ -1,0 +1,69 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\00.Work\\09.Project\\AI\\BHXH\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\views\\validator\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\views\\validator\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\datasource-config.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\datasource-config.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|d:\\00.work\\09.project\\ai\\bhxh\\src\\qd4750validator.web\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{C59E16C3-BE7F-4E19-A968-853DDC49614A}|src\\QD4750Validator.Web\\QD4750Validator.Web.csproj|solutionrelative:src\\qd4750validator.web\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Index.cshtml",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Views\\Validator\\Index.cshtml",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\Views\\Validator\\Index.cshtml",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\Views\\Validator\\Index.cshtml",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\Views\\Validator\\Index.cshtml",
+              "ViewState": "AgIAACUAAAAAAAAAAAAAAEIAAABkAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-04-22T01:16:03.929Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "datasource-config.json",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\datasource-config.json",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\datasource-config.json",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\datasource-config.json",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\datasource-config.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABEAAAAwAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-21T16:38:20.004Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\appsettings.json",
+              "RelativeDocumentMoniker": "src\\QD4750Validator.Web\\appsettings.json",
+              "ToolTip": "D:\\00.Work\\09.Project\\AI\\BHXH\\src\\QD4750Validator.Web\\appsettings.json",
+              "RelativeToolTip": "src\\QD4750Validator.Web\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAARAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-21T16:38:17.112Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

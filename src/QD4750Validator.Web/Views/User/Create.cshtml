@@ -1,0 +1,227 @@
+@{
+    ViewData["Title"] = "Thêm Tài Khoản";
+    Layout = "_Layout";
+}
+
+<div class="page-header">
+    <h4><i class="fas fa-user-plus me-2"></i>Thêm Tài Khoản Mới</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-id-card me-2"></i>Thông Tin Tài Khoản</h6>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="formCreate">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-user me-1 text-primary"></i>Tên đăng nhập <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="userName" class="form-control"
+                               placeholder="VD: nguyen.van.a" required maxlength="100"
+                               autocomplete="off"/>
+                        <div class="form-text">Dùng để đăng nhập hệ thống. Không thể thay đổi sau khi tạo.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-id-badge me-1 text-primary"></i>Họ và tên
+                        </label>
+                        <input type="text" name="fullName" class="form-control"
+                               placeholder="VD: Nguyễn Văn A" maxlength="200"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-briefcase me-1 text-primary"></i>Chức danh
+                            <span class="text-muted small fw-normal ms-1">(tuỳ chọn)</span>
+                        </label>
+                        <input type="text" name="chucDanh" class="form-control"
+                               placeholder="VD: Bác sĩ chuyên khoa I, Kế toán viên hạng II..." maxlength="200"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-lock me-1 text-primary"></i>Mật khẩu <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="password" name="password" id="pwdInput"
+                                   class="form-control" placeholder="Nhập mật khẩu"
+                                   required autocomplete="new-password"/>
+                            <button class="btn btn-outline-secondary" type="button" id="btnTogglePwd">
+                                <i class="fas fa-eye" id="iconTogglePwd"></i>
+                            </button>
+                        </div>
+                        <div id="pwdStrength" class="form-text mt-1"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-shield-alt me-1 text-primary"></i>Vai trò <span class="text-danger">*</span>
+                        </label>
+                        <select name="role" class="form-select" required>
+                            <option value="">— Chọn vai trò —</option>
+                            <option value="MANAGER">MANAGER — Quản lý nghiệp vụ</option>
+                            <option value="VALIDATOR">VALIDATOR — Kiểm tra dữ liệu</option>
+                            <option value="VIEWER">VIEWER — Chỉ xem báo cáo</option>
+                        </select>
+                        <div class="form-text">
+                            Sau khi tạo, vào trang <strong>Chỉnh sửa</strong> để gán quyền chi tiết.
+                            ADMIN có toàn quyền (không cần gán); các role khác cần Admin gán claim cụ thể.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="isActive"
+                                   id="chkIsActive" value="true" checked/>
+                            <label class="form-check-label fw-semibold" for="chkIsActive">
+                                Kích hoạt tài khoản ngay
+                            </label>
+                        </div>
+                        <div class="form-text">Bỏ chọn nếu muốn tạo tài khoản nhưng chưa cho phép đăng nhập.</div>
+                    </div>
+
+                    @* ── Chức danh — tuỳ chọn (có thể bỏ trống tất cả) ──── *@
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="fas fa-id-badge me-1 text-info"></i>Chức danh
+                            <span class="text-muted small fw-normal ms-1">(tuỳ chọn)</span>
+                        </label>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isDieuDuongTruong" value="true" id="chkDDT"/>
+                                    <label class="form-check-label small" for="chkDDT">
+                                        <i class="fas fa-user-nurse me-1 text-info"></i>
+                                        <strong>Điều dưỡng trưởng</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isKeToanTruong" value="true" id="chkKTT"/>
+                                    <label class="form-check-label small" for="chkKTT">
+                                        <i class="fas fa-calculator me-1 text-warning"></i>
+                                        <strong>Kế toán trưởng</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isTruongKhoa" value="true" id="chkTK"/>
+                                    <label class="form-check-label small" for="chkTK">
+                                        <i class="fas fa-user-md me-1 text-success"></i>
+                                        <strong>Trưởng khoa</strong>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="isThuTruongDonVi" value="true" id="chkTTDV"/>
+                                    <label class="form-check-label small" for="chkTTDV">
+                                        <i class="fas fa-user-tie me-1 text-danger"></i>
+                                        <strong>Thủ trưởng đơn vị</strong>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text">
+                            Có thể chọn nhiều chức danh hoặc bỏ trống tất cả.
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i>Hủy
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-user-plus me-1"></i>Tạo Tài Khoản
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('btnTogglePwd').addEventListener('click', function () {
+    var inp = document.getElementById('pwdInput');
+    var icon = document.getElementById('iconTogglePwd');
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        inp.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+});
+
+// ── Cảnh báo độ mạnh mật khẩu (không chặn submit) ──────────────────────
+(function () {
+    var inp = document.getElementById('pwdInput');
+    var box = document.getElementById('pwdStrength');
+    inp.addEventListener('input', function () {
+        var p = inp.value || '';
+        if (p.length === 0) { box.textContent = ''; box.className = 'form-text mt-1'; return; }
+
+        var score = 0;
+        if (p.length >= 6)     score++;
+        if (p.length >= 10)    score++;
+        if (/[a-z]/.test(p))   score++;
+        if (/[A-Z]/.test(p))   score++;
+        if (/\d/.test(p))      score++;
+        if (/[^A-Za-z0-9]/.test(p)) score++;
+
+        var label, cls, icon;
+        if (score <= 1) {
+            label = 'Rất yếu — vẫn cho phép nhưng không khuyến nghị.';
+            cls   = 'text-danger';
+            icon  = 'fa-triangle-exclamation';
+        } else if (score <= 3) {
+            label = 'Yếu — nên thêm chữ hoa/số/ký tự đặc biệt.';
+            cls   = 'text-warning';
+            icon  = 'fa-exclamation-circle';
+        } else if (score <= 4) {
+            label = 'Trung bình — có thể chấp nhận.';
+            cls   = 'text-primary';
+            icon  = 'fa-shield-halved';
+        } else {
+            label = 'Mạnh — an toàn.';
+            cls   = 'text-success';
+            icon  = 'fa-circle-check';
+        }
+        box.className = 'form-text mt-1 ' + cls;
+        box.innerHTML = '<i class="fas ' + icon + ' me-1"></i>' + label;
+    });
+})();
+</script>
+}

@@ -1,0 +1,334 @@
+﻿@using FHC.XMLCheckData.Core.Constants
+@using FHC.XMLCheckData.Core.Entities
+@using FHC.XMLCheckData.Core.ValidationRules.Base
+@{
+    ViewData["Title"] = "Cấu Hình Field";
+
+    string                              bangCode    = ViewBag.BangCode   ?? "";
+    string                              tenBang     = ViewBag.TenBang    ?? bangCode;
+    List<(string Code, string Ten)>     allBangs    = ViewBag.AllBangs   as List<(string Code, string Ten)>    ?? new List<(string Code, string Ten)>();
+    List<FieldDefinition>               defaults    = ViewBag.Defaults   as List<FieldDefinition>               ?? new List<FieldDefinition>();
+    Dictionary<string, CauHinhField>    overrideMap = ViewBag.OverrideMap as Dictionary<string, CauHinhField>  ?? new Dictionary<string, CauHinhField>();
+
+    // Format display helper
+    string FmtRequired(bool v, CauHinhField? ov) =>
+        ov?.IsRequired != null ? (ov.IsRequired.Value ? "Bắt buộc" : "Không") : (v ? "Bắt buộc" : "Không");
+
+    string FmtFormat(string v, CauHinhField? ov) => ov?.DateFormat ?? v;
+
+    string FmtMaxLength(int? v, CauHinhField? ov) =>
+        (ov?.MaxLength ?? v)?.ToString() ?? "—";
+
+    string FmtAllowedValues(string[] v, CauHinhField? ov)
+    {
+        if (ov?.AllowedValues != null)
+        {
+            try {
+                var arr = System.Text.Json.JsonSerializer.Deserialize<string[]>(ov.AllowedValues);
+                return arr != null ? string.Join(", ", arr) : ov.AllowedValues;
+            } catch { return ov.AllowedValues; }
+        }
+        return v.Length > 0 ? string.Join(", ", v) : "—";
+    }
+
+    string FmtMucDo(string v, CauHinhField? ov) => ov?.MucDo ?? v;
+}
+
+<!-- ─── Header ─────────────────────────────────────────────────────────────── -->
+<div class="page-header mb-3">
+    <div>
+        <h4><i class="fas fa-sliders-h me-2"></i>Cấu Hình Định Dạng Field</h4>
+        <small class="text-muted">Chỉnh sửa quy tắc kiểm tra từng field theo bảng. Giá trị mặc định lấy từ QĐ 4750.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form asp-action="ResetAllFields" asp-route-bangCode="@bangCode" method="post"
+              onsubmit="return confirm('Reset toàn bộ override về mặc định cho bảng này?')">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-danger">
+                <i class="fas fa-undo me-1"></i>Reset Tất Cả
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ─── Chọn bảng ─────────────────────────────────────────────────────────── -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="fw-medium me-1">Chọn bảng:</span>
+            @foreach (var (code, ten) in allBangs)
+            {
+                <a href="@Url.Action("Fields", "CauHinh", new { bangCode = code })"
+                   class="btn btn-sm @(code == bangCode ? "btn-primary" : "btn-outline-secondary")">
+                    @code
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ─── Bảng field ────────────────────────────────────────────────────────── -->
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-table me-2"></i>@tenBang — @defaults.Count field</span>
+        <span class="text-muted small">
+            <span class="badge bg-warning text-dark ms-2">Override</span> = đã chỉnh sửa so với mặc định QĐ 4750
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0" style="font-size:.82rem">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:40px">#</th>
+                    <th>Tên Field</th>
+                    <th>Bắt Buộc</th>
+                    <th>Kiểu DL</th>
+                    <th>Độ Dài</th>
+                    <th>Định Dạng</th>
+                    <th>Giá Trị Cho Phép</th>
+                    <th>Mức Độ</th>
+                    <th>Trạng Thái</th>
+                    <th style="width:80px">Thao Tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < defaults.Count; i++)
+                {
+                    var def = defaults[i];
+                    overrideMap.TryGetValue(def.Name, out var ov);
+                    bool hasOverride = ov != null;
+                    <tr class="@(hasOverride ? "table-warning" : "")">
+                        <td class="text-muted">@(i + 1)</td>
+                        <td class="fw-medium">@def.Name
+                            @if (!string.IsNullOrEmpty(def.Description))
+                            {
+                                <i class="fas fa-info-circle text-muted ms-1" title="@def.Description" style="font-size:.75rem"></i>
+                            }
+                        </td>
+                        <td>@FmtRequired(def.IsRequired, ov)</td>
+                        <td>@(ov?.DataType ?? def.DataType)</td>
+                        <td>@FmtMaxLength(def.MaxLength, ov)</td>
+                        <td>@(string.IsNullOrEmpty(FmtFormat(def.Format, ov)) ? "—" : FmtFormat(def.Format, ov))</td>
+                        <td>@FmtAllowedValues(def.AllowedValues, ov)</td>
+                        <td>
+                            @{ var md = FmtMucDo(def.MucDoMacDinh, ov); }
+                            <span class="badge @(md == MucDo.Loi ? "bg-danger" : "bg-warning text-dark")">@md</span>
+                        </td>
+                        <td>
+                            @if (hasOverride)
+                            {
+                                <span class="badge bg-warning text-dark">Override</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Mặc định</span>
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-xs btn-outline-primary"
+                                    onclick="openEdit('@def.Name','@def.IsRequired.ToString().ToLower()','@def.DataType','@(def.MaxLength?.ToString() ?? "")','@def.Format','@string.Join(",", def.AllowedValues)','@def.MucDoMacDinh',@(hasOverride ? "true" : "false"),'@(ov?.IsRequired?.ToString().ToLower() ?? "")','@(ov?.DataType ?? "")','@(ov?.MaxLength?.ToString() ?? "")','@(ov?.DateFormat ?? "")','@(ov?.AllowedValues != null ? string.Join(",", System.Text.Json.JsonSerializer.Deserialize<string[]>(ov.AllowedValues) ?? []) : "")','@(ov?.MucDo ?? "")','@(ov?.RegexPattern ?? "")')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            @if (hasOverride)
+                            {
+                                <button class="btn btn-xs btn-outline-danger ms-1"
+                                        onclick="resetField('@def.Name')" title="Đặt lại mặc định">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ─── Modal chỉnh sửa field ───────────────────────────────────────────── -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Chỉnh Sửa Quy Tắc Field: <span id="modalFieldName" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Để trống = giữ nguyên giá trị mặc định từ QĐ 4750. Chỉ điền vào những gì cần override.
+                </div>
+                <div class="row g-3">
+                    <!-- Bắt buộc -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Bắt Buộc</label>
+                        <div class="d-flex align-items-center gap-3 mt-1">
+                            <div class="text-muted small me-2">Mặc định: <span id="defRequired" class="fw-bold"></span></div>
+                            <select class="form-select form-select-sm" id="fIsRequired" name="isRequired" style="width:auto">
+                                <option value="">(Giữ mặc định)</option>
+                                <option value="true">Bắt buộc</option>
+                                <option value="false">Không bắt buộc</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- Kiểu dữ liệu -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Kiểu Dữ Liệu</label>
+                        <div class="d-flex align-items-center gap-3 mt-1">
+                            <div class="text-muted small me-2">Mặc định: <span id="defDataType" class="fw-bold"></span></div>
+                            <select class="form-select form-select-sm" id="fDataType" name="dataType" style="width:auto">
+                                <option value="">(Giữ mặc định)</option>
+                                <option value="String">String</option>
+                                <option value="Number">Number</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- Độ dài tối đa -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Độ Dài Tối Đa</label>
+                        <div class="text-muted small mb-1">Mặc định: <span id="defMaxLength" class="fw-bold"></span></div>
+                        <input type="number" class="form-control form-control-sm" id="fMaxLength"
+                               placeholder="(Giữ mặc định)" min="1" max="9999"/>
+                    </div>
+                    <!-- Định dạng ngày -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Định Dạng Ngày / Giờ</label>
+                        <div class="text-muted small mb-1">Mặc định: <span id="defFormat" class="fw-bold"></span></div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" id="fDateFormat"
+                                   placeholder="vd: yyyymmdd, yyyymmddHHMM"/>
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                Mẫu
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" onclick="setFormat('')">(Giữ mặc định)</a></li>
+                                <li><a class="dropdown-item" onclick="setFormat('yyyymmddHHMM')">yyyymmddHHMM</a></li>
+                                <li><a class="dropdown-item" onclick="setFormat('yyyymmdd')">yyyymmdd</a></li>
+                                <li><a class="dropdown-item" onclick="setFormat('ddmmyyyy')">ddmmyyyy</a></li>
+                                <li><a class="dropdown-item" onclick="setFormat('mmddyyyy')">mmddyyyy</a></li>
+                                <li><a class="dropdown-item" onclick="setFormat('dd/MM/yyyy')">dd/MM/yyyy</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <!-- Giá trị cho phép -->
+                    <div class="col-12">
+                        <label class="form-label fw-medium">Giá Trị Cho Phép (AllowedValues)</label>
+                        <div class="text-muted small mb-1">Mặc định: <span id="defAllowed" class="fw-bold"></span></div>
+                        <input type="text" class="form-control form-control-sm" id="fAllowedValues"
+                               placeholder="Nhập các giá trị cách nhau bằng dấu phẩy. Ví dụ: 1,2,3 (bỏ trống = giữ mặc định)"/>
+                    </div>
+                    <!-- Regex -->
+                    <div class="col-12">
+                        <label class="form-label fw-medium">Regex Pattern</label>
+                        <input type="text" class="form-control form-control-sm" id="fRegexPattern"
+                               placeholder="Biểu thức chính quy (bỏ trống = không áp dụng)"/>
+                    </div>
+                    <!-- Mức độ -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Mức Độ Lỗi</label>
+                        <div class="text-muted small mb-1">Mặc định: <span id="defMucDo" class="fw-bold"></span></div>
+                        <select class="form-select form-select-sm" id="fMucDo">
+                            <option value="">(Giữ mặc định)</option>
+                            <option value="LOI">LOI — Lỗi</option>
+                            <option value="CANH_BAO">CANH_BAO — Cảnh báo</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="saveField()">
+                    <i class="fas fa-save me-1"></i>Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+.btn-xs { padding: .15rem .4rem; font-size: .75rem; }
+</style>
+<script>
+var _bangCode   = '@bangCode';
+var _fieldName  = '';
+var _modal      = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    _modal = new bootstrap.Modal(document.getElementById('editModal'));
+});
+
+function openEdit(field, defReq, defDt, defMaxLen, defFmt, defAv, defMd,
+                  hasOv, ovReq, ovDt, ovMaxLen, ovFmt, ovAv, ovMd, ovRex) {
+    _fieldName = field;
+    document.getElementById('modalFieldName').textContent = field;
+
+    // Defaults display
+    document.getElementById('defRequired').textContent  = defReq === 'true' ? 'Bắt buộc' : 'Không';
+    document.getElementById('defDataType').textContent  = defDt  || '—';
+    document.getElementById('defMaxLength').textContent = defMaxLen || '—';
+    document.getElementById('defFormat').textContent    = defFmt  || '—';
+    document.getElementById('defAllowed').textContent   = defAv   || '—';
+    document.getElementById('defMucDo').textContent     = defMd   || 'LOI';
+
+    // Populate with override values (or blank for "keep default")
+    document.getElementById('fIsRequired').value    = hasOv && ovReq   ? ovReq   : '';
+    document.getElementById('fDataType').value      = hasOv && ovDt    ? ovDt    : '';
+    document.getElementById('fMaxLength').value     = hasOv && ovMaxLen? ovMaxLen: '';
+    document.getElementById('fDateFormat').value    = hasOv && ovFmt   ? ovFmt   : '';
+    document.getElementById('fAllowedValues').value = hasOv && ovAv    ? ovAv    : '';
+    document.getElementById('fMucDo').value         = hasOv && ovMd    ? ovMd    : '';
+    document.getElementById('fRegexPattern').value  = hasOv && ovRex   ? ovRex   : '';
+
+    _modal.show();
+}
+
+function setFormat(v) {
+    document.getElementById('fDateFormat').value = v;
+}
+
+async function saveField() {
+    var form = new URLSearchParams();
+    form.append('bangCode',      _bangCode);
+    form.append('tenField',      _fieldName);
+    form.append('isRequired',    document.getElementById('fIsRequired').value    || '');
+    form.append('dataType',      document.getElementById('fDataType').value      || '');
+    form.append('maxLength',     document.getElementById('fMaxLength').value      || '');
+    form.append('dateFormat',    document.getElementById('fDateFormat').value    || '');
+    form.append('allowedValues', document.getElementById('fAllowedValues').value || '');
+    form.append('regexPattern',  document.getElementById('fRegexPattern').value  || '');
+    form.append('mucDo',         document.getElementById('fMucDo').value         || '');
+
+    var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    form.append('__RequestVerificationToken', token);
+
+    const res = await fetch('@Url.Action("SaveField","CauHinh")', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString()
+    });
+    if (res.ok) {
+        _modal.hide();
+        location.reload();
+    } else {
+        alert('Lưu thất bại, vui lòng thử lại.');
+    }
+}
+
+async function resetField(field) {
+    if (!confirm('Đặt lại field "' + field + '" về mặc định?')) return;
+    var form = new URLSearchParams();
+    form.append('bangCode', _bangCode);
+    form.append('tenField', field);
+    var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    form.append('__RequestVerificationToken', token);
+
+    const res = await fetch('@Url.Action("ResetField","CauHinh")', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString()
+    });
+    if (res.ok) location.reload();
+}
+</script>
+@Html.AntiForgeryToken()
+}

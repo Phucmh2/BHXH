@@ -1,0 +1,56 @@
+@using FHC.XMLCheckData.Core.Interfaces
+@model NormalizedTable
+@{
+    const int MaxRows = 10_000;
+    var rows     = Model.Rows.Take(MaxRows).ToList();
+    var exceeded = Model.Rows.Count > MaxRows;
+}
+@if (exceeded)
+{
+    <div class="alert alert-warning py-2 small mb-0 rounded-0 border-start-0 border-end-0">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        Hiển thị <strong>@MaxRows.ToString("N0")</strong> / @Model.Rows.Count.ToString("N0") dòng.
+        Dùng <em>Xuất Excel</em> để lấy toàn bộ.
+    </div>
+}
+@* DataTables sẽ tự wrap thành dataTables_scrollHead/scrollBody khi scrollY được bật *@
+<table class="table table-sm table-hover mb-0 preview-table w-100" style="font-size:.82rem">
+    <thead class="table-header">
+        <tr>
+            <th style="width:46px">#</th>
+            @foreach (var h in Model.Headers) { <th>@h</th> }
+        </tr>
+        <tr class="filter-row">
+            <th></th>
+            @foreach (var h in Model.Headers)
+            {
+                <th style="padding:3px 4px">
+                    <input type="search" class="form-control form-control-sm col-filter"
+                           data-col-index="@(Model.Headers.IndexOf(h) + 1)"
+                           placeholder="@h" style="min-width:70px;font-size:.73rem"/>
+                </th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @for (int r = 0; r < rows.Count; r++)
+        {
+            <tr>
+                <td class="text-muted">@(r + 1)</td>
+                @foreach (var h in Model.Headers)
+                {
+                    var val = rows[r].TryGetValue(h, out var v) ? v : "";
+                    <td title="@val">@(val.Length > 60 ? val[..60] + "…" : val)</td>
+                }
+            </tr>
+        }
+        @if (rows.Count == 0)
+        {
+            <tr>
+                <td colspan="@(Model.Headers.Count + 1)" class="text-center text-muted py-3">
+                    <i class="fas fa-inbox me-1"></i>Không có dữ liệu
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

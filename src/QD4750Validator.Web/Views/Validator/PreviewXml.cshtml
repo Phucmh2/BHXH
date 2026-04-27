@@ -1,0 +1,434 @@
+@using FHC.XMLCheckData.Core.Constants
+@{
+    string sourceLabel = ViewBag.SourceLabel as string ?? "XML";
+    string sourceIcon  = ViewBag.SourceIcon  as string ?? "fas fa-file-code text-warning";
+    bool   isHIS       = (ViewBag.SourceType as string) == NguonDuLieu.StoredProc;
+
+    ViewData["Title"] = $"Xem Trước Dữ Liệu {sourceLabel}";
+    string   key         = ViewBag.Key;
+    string   sourceName  = ViewBag.SourceName ?? "";
+
+    int  totalRows   = (int)(ViewBag.TotalRows   ?? 0);
+    int  totalTables = (int)(ViewBag.TotalTables ?? 0);
+    int  b1RowCount  = (int)(ViewBag.B1RowCount  ?? 0);
+    var  b1Sums      = ViewBag.B1Sums    as Dictionary<string, double>;
+    var  sumFields   = ViewBag.SumFields as string[];
+    var  sumLabels   = ViewBag.SumLabels as Dictionary<string, string>;
+    string metaJson  = ViewBag.TableMetaJson ?? "[]";
+    string defaultSessionName = isHIS
+        ? $"Kiểm tra HIS {DateTime.Now:dd/MM/yyyy HH:mm}"
+        : $"Kiểm tra XML {DateTime.Now:dd/MM/yyyy HH:mm}";
+}
+
+<!-- ─── Action bar ────────────────────────────────────────────────────────── -->
+<div class="page-header mb-3">
+    <div>
+        <h4><i class="fas fa-table me-2"></i>Xem Trước Dữ Liệu @sourceLabel</h4>
+        <small class="text-muted">
+            <i class="@sourceIcon me-1"></i>@sourceName
+            &nbsp;·&nbsp; @totalRows.ToString("N0") dòng / @totalTables bảng
+        </small>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Quay Lại
+        </a>
+        <a asp-action="ExportPreviewExcel" asp-route-key="@key" class="btn btn-sm btn-success">
+            <i class="fas fa-file-excel me-1"></i>Xuất Excel
+        </a>
+        <button type="button" class="btn btn-sm btn-primary"
+                data-bs-toggle="modal" data-bs-target="#modalKiemTra">
+            <i class="fas fa-play me-1"></i>Kiểm Tra Dữ Liệu
+        </button>
+    </div>
+</div>
+
+<!-- ─── Modal Kiểm Tra ───────────────────────────────────────────────────── -->
+<div class="modal fade" id="modalKiemTra" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-play-circle me-2 text-primary"></i>Bắt Đầu Kiểm Tra
+                    <span class="badge @(isHIS ? "bg-primary" : "bg-warning text-dark") ms-2">@sourceLabel</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-action="RunValidationFromPreview" id="formRunValidation">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="key" value="@key"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tên phiên kiểm tra</label>
+                        <input type="text" name="tenPhien" class="form-control"
+                               value="@defaultSessionName"
+                               placeholder="Nhập tên phiên (tùy chọn)"/>
+                    </div>
+                    <div class="alert @(isHIS ? "alert-primary" : "alert-info") py-2 small mb-0">
+                        <i class="@sourceIcon me-1"></i>
+                        Nguồn: <strong>@sourceLabel</strong> &nbsp;·&nbsp;
+                        <strong>@totalRows.ToString("N0") dòng</strong> /
+                        <strong>@totalTables bảng</strong>.
+                        Kết quả sẽ được lưu vào lịch sử.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitValidation">
+                        <i class="fas fa-play me-1"></i>Bắt Đầu Kiểm Tra
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Progress Modal ───────────────────────────────────────────────────── -->
+<div class="modal fade" id="progressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title"><i class="fas fa-cogs fa-spin me-2 text-primary"></i>Đang Kiểm Tra Dữ Liệu</h5>
+            </div>
+            <div class="modal-body">
+                <div id="progressBang" class="fw-medium mb-2 text-truncate"></div>
+                <div class="progress mb-3" style="height:10px">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                         id="progressBar" style="width:0%"></div>
+                </div>
+                <div id="progressMsg" class="text-muted small"></div>
+                <div id="progressLog" class="mt-3 progress-log"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Bảng 1 Financial Summary ─────────────────────────────────────────── -->
+@if (b1RowCount > 0 && b1Sums != null && sumFields != null)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header">
+            <i class="fas fa-calculator me-2"></i>Tổng Hợp Tài Chính — Bảng 1
+            <span class="badge bg-secondary ms-2">@b1RowCount.ToString("N0") hồ sơ</span>
+        </div>
+        <div class="card-body py-3">
+            <div class="row g-3">
+                @foreach (var f in sumFields)
+                {
+                    var sum = b1Sums.GetValueOrDefault(f, 0);
+                    var lbl = sumLabels?.GetValueOrDefault(f, f) ?? f;
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="border rounded p-2 text-center h-100">
+                            <div class="text-muted small mb-1">@lbl</div>
+                            <div class="fw-bold" style="font-size:1rem">@sum.ToString("N0")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ─── Tab buttons (built by JS) ────────────────────────────────────────── -->
+<div class="card shadow-sm mb-3" id="tabButtonsCard" style="display:none">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center" id="tabButtonsContainer">
+            <span class="fw-medium me-1 text-muted" style="white-space:nowrap">
+                <i class="fas fa-table me-1"></i>Chọn bảng:
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Grid card ────────────────────────────────────────────────────────── -->
+<div class="card shadow-sm" id="gridCard" style="display:none">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span id="gridCardTitle">
+            <i class="fas fa-table me-2"></i><strong></strong>
+        </span>
+        <small class="text-muted d-none d-md-inline">
+            <i class="fas fa-mouse-pointer me-1 text-info"></i>Click dòng để chọn/bỏ chọn
+        </small>
+    </div>
+    <div id="tabContentWrapper">
+        <div class="text-center p-5 text-muted" id="initialLoader">
+            <span class="spinner-border text-primary d-block mx-auto mb-3" style="width:2rem;height:2rem"></span>
+            <div>Đang tải dữ liệu...</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+/* ── Header của preview table — khớp với ChiTiet grid ───────────────────── */
+.preview-table thead.table-header th {
+    background: #1565C0 !important;
+    color: #fff !important;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .3px;
+    border: none;
+    white-space: nowrap;
+}
+/* Filter row — nền trắng đục phân biệt với header xanh */
+.preview-table thead .filter-row th {
+    background: #1976D2 !important;
+    padding: 3px 4px !important;
+}
+.preview-table thead .filter-row th input {
+    background: rgba(255,255,255,.92);
+    border: none;
+    border-radius: 3px;
+    height: 24px;
+    padding: 1px 6px;
+    font-size: .73rem;
+    color: #1a2332;
+}
+.preview-table thead .filter-row th input::placeholder { color: #555; }
+
+/* DataTables scrollHead — giữ màu nền xanh khi DT clone thead */
+.dataTables_scrollHead { background: #1565C0 !important; overflow: hidden; }
+.dataTables_scrollHead table { margin-bottom: 0 !important; }
+.dataTables_scrollHead .table-header th { border-bottom: none !important; }
+.dataTables_scrollFoot { display: none; }
+
+/* Row highlight */
+.preview-table tbody tr.row-selected > td { background-color: #fff3cd !important; }
+.preview-table tbody tr:hover { cursor: pointer; }
+
+/* DataTables toolbar */
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 2px 8px !important; margin: 0 1px !important;
+}
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter { font-size: .85rem; }
+
+/* Body của bảng — viền nhẹ */
+.dataTables_scrollBody { border: 1px solid #dee2e6; border-top: none; }
+
+.tab-pane-cached { display: none !important; }
+</style>
+<script>
+(function () {
+    'use strict';
+
+    var tableMeta = @Html.Raw(metaJson);
+    var previewKey = '@key';
+    var paneStore = {};
+    var wrapper   = document.getElementById('tabContentWrapper');
+
+    function buildTabs() {
+        if (!tableMeta || !tableMeta.length) return;
+        var container = document.getElementById('tabButtonsContainer');
+        document.getElementById('tabButtonsCard').style.display = '';
+        document.getElementById('gridCard').style.display = '';
+
+        tableMeta.forEach(function (m) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm tab-sel-btn ' + (m.index === 0 ? 'btn-primary' : 'btn-outline-secondary');
+            btn.dataset.paneIndex = m.index;
+            btn.dataset.tableName = m.tenBang;
+            btn.dataset.tabTitle  = m.title;
+            btn.dataset.tabRows   = m.rowCount.toLocaleString('vi-VN');
+            btn.innerHTML =
+                m.tenBang +
+                '<span class="badge ms-1 tab-badge ' +
+                (m.index === 0 ? 'bg-white text-primary' : 'bg-secondary') + '">' +
+                m.rowCount.toLocaleString('vi-VN') + '</span>';
+            btn.addEventListener('click', function () { switchTab(this); });
+            container.appendChild(btn);
+        });
+    }
+
+    // Tính chiều cao body của DataTable — gọi sau khi gridCard visible
+    function calcScrollY() {
+        var gridCard = document.getElementById('gridCard');
+        // Tổng chiều cao đã dùng = khoảng cách top của gridCard + card-header + DT toolbar + pagination + margin
+        var cardTop  = gridCard.getBoundingClientRect().top + window.scrollY;
+        var reserved = 46   // card-header
+                     + 48   // DT toolbar (search + length)
+                     + 44   // DT pagination + info
+                     + 24;  // padding dưới
+        var h = Math.max(300, window.innerHeight - cardTop - reserved);
+        return Math.floor(h) + 'px';
+    }
+
+    function initDt(tblEl) {
+        // PHẢI gọi sau khi pane visible để DT tính đúng scrollY
+        var dt = $(tblEl).DataTable({
+            pageLength    : 100,
+            lengthMenu    : [[50, 100, 200, 500, -1], [50, 100, 200, 500, 'Tất cả']],
+            scrollX       : true,
+            scrollY       : calcScrollY(),
+            scrollCollapse: false,
+            orderCellsTop : true,
+            columnDefs    : [{ orderable: false, searchable: false, targets: 0 }],
+            language: {
+                search      : '<i class="fas fa-search me-1"></i>Tìm:',
+                lengthMenu  : 'Hiển thị _MENU_ dòng/trang',
+                info        : 'Dòng <b>_START_</b>–<b>_END_</b> / <b>_TOTAL_</b>',
+                infoEmpty   : 'Không có dữ liệu',
+                infoFiltered: '(lọc từ _MAX_ dòng)',
+                zeroRecords : 'Không tìm thấy dữ liệu phù hợp',
+                paginate    : { first: '«', previous: '‹', next: '›', last: '»' }
+            },
+            dom: '<"row align-items-center py-2 px-3 border-bottom"<"col-auto"l><"col"f>>rt' +
+                 '<"row align-items-center py-2 px-3 border-top"<"col"i><"col-auto"p>>',
+            initComplete: function () {
+                var api    = this.api();
+                // DT clone thead vào scrollHead — bind event cho tất cả inputs (cả cloned lẫn original)
+                var dtWrap = $(tblEl).closest('.dataTables_wrapper');
+                dtWrap.find('.col-filter').each(function () {
+                    var colIdx = parseInt($(this).data('col-index'), 10);
+                    var col    = api.column(colIdx);
+                    $(this).off('input keyup').on('input keyup', function () {
+                        var val = this.value;
+                        if (col.search() !== val) {
+                            // Đồng bộ giá trị sang input cùng col-index ở scrollHead/scrollBody
+                            dtWrap.find('.col-filter[data-col-index="' + colIdx + '"]')
+                                  .not(this).val(val);
+                            col.search(val).draw();
+                        }
+                    });
+                });
+            }
+        });
+        dt.on('click', 'tbody tr', function () { $(this).toggleClass('row-selected'); });
+        return dt;
+    }
+
+    function loadPane(idx, m, onDone) {
+        var paneEl = document.createElement('div');
+        paneEl.className = 'tab-pane-cached';
+        wrapper.appendChild(paneEl);
+        // needsInit = true: HTML đã load nhưng DT chưa init (sẽ init khi show)
+        paneStore[idx] = { el: paneEl, dt: null, needsInit: false };
+
+        var loader = document.getElementById('initialLoader');
+        if (loader) loader.remove();
+        var spinner = document.createElement('div');
+        spinner.id = 'paneSpinner';
+        spinner.className = 'text-center p-5 text-muted';
+        spinner.innerHTML =
+            '<span class="spinner-border text-primary d-block mx-auto mb-3" style="width:2rem;height:2rem"></span>' +
+            '<div>Đang tải <strong>' + m.tenBang + '</strong>… (' +
+            m.rowCount.toLocaleString('vi-VN') + ' dòng)</div>';
+        wrapper.insertBefore(spinner, paneEl);
+
+        fetch('/Validator/GetXmlPreviewPane?key=' + encodeURIComponent(previewKey) +
+              '&tableName=' + encodeURIComponent(m.tenBang), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+            spinner.remove();
+            paneEl.innerHTML = html;
+            paneStore[idx].needsInit = true; // HTML sẵn sàng, chờ show mới init DT
+            if (onDone) onDone();
+        })
+        .catch(function () {
+            spinner.remove();
+            paneEl.innerHTML =
+                '<div class="alert alert-danger m-3">' +
+                '<i class="fas fa-exclamation-circle me-2"></i>Không thể tải dữ liệu. Vui lòng thử lại.</div>';
+            if (onDone) onDone();
+        });
+    }
+
+    function showPane(idx) {
+        // Ẩn tất cả pane đang hiện
+        Object.keys(paneStore).forEach(function (k) {
+            paneStore[k].el.classList.add('tab-pane-cached');
+        });
+        var entry = paneStore[idx];
+        if (!entry) return;
+
+        // Show pane TRƯỚC — bắt buộc phải visible trước khi init DT (để scrollY tính đúng)
+        entry.el.classList.remove('tab-pane-cached');
+
+        if (entry.needsInit) {
+            // Lần đầu show: init DataTable ngay sau khi pane visible
+            entry.needsInit = false;
+            var tblEl = entry.el.querySelector('table.preview-table');
+            if (tblEl) entry.dt = initDt(tblEl);
+        } else if (entry.dt) {
+            // Đã init rồi: chỉ điều chỉnh lại cột
+            entry.dt.columns.adjust().draw(false);
+        }
+    }
+
+    function activateBtn(btn) {
+        document.querySelectorAll('.tab-sel-btn').forEach(function (b) {
+            var active = (b === btn);
+            b.classList.toggle('btn-primary',           active);
+            b.classList.toggle('btn-outline-secondary', !active);
+            var badge = b.querySelector('.tab-badge');
+            if (badge) {
+                badge.classList.toggle('bg-white',    active);
+                badge.classList.toggle('text-primary', active);
+                badge.classList.toggle('bg-secondary', !active);
+            }
+        });
+        document.getElementById('gridCardTitle').innerHTML =
+            '<i class="fas fa-table me-2"></i><strong>' + btn.dataset.tabTitle + '</strong>' +
+            '<span class="badge bg-secondary ms-2">' + btn.dataset.tabRows + ' dòng</span>';
+    }
+
+    function switchTab(btn) {
+        var idx = parseInt(btn.dataset.paneIndex, 10);
+        activateBtn(btn);
+        if (paneStore[idx]) {
+            showPane(idx);
+        } else {
+            loadPane(idx, tableMeta[idx], function () { showPane(idx); });
+        }
+    }
+
+    // ── Progress + SignalR ───────────────────────────────────────────────
+    document.getElementById('formRunValidation').addEventListener('submit', function () {
+        document.getElementById('btnSubmitValidation').disabled = true;
+        document.getElementById('btnSubmitValidation').innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý...';
+        bootstrap.Modal.getInstance(document.getElementById('modalKiemTra'))?.hide();
+        setTimeout(function () {
+            new bootstrap.Modal(document.getElementById('progressModal')).show();
+            startSignalR();
+        }, 400);
+    });
+
+    function startSignalR() {
+        if (typeof signalR === 'undefined') return;
+        var conn  = new signalR.HubConnectionBuilder().withUrl('/validationHub').build();
+        var total = @BangCode.All.Length;
+        var done  = 0;
+        conn.on('ReceiveProgress', function (bangCode, current, totalRows, msg) {
+            done++;
+            var pct = Math.round(done / (total + 1) * 100);
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressBang').textContent = bangCode;
+            document.getElementById('progressMsg').textContent  = msg || '';
+            var log  = document.getElementById('progressLog');
+            var line = document.createElement('div');
+            line.className = 'small text-muted';
+            line.innerHTML = '<i class="fas fa-check text-success me-1"></i>' + bangCode + ' — ' + totalRows + ' dòng';
+            log.appendChild(line);
+            log.scrollTop = log.scrollHeight;
+        });
+        conn.start().catch(function () {});
+    }
+
+    // ── Boot ─────────────────────────────────────────────────────────────
+    $(function () {
+        buildTabs();
+        if (tableMeta.length > 0) {
+            var firstBtn = document.querySelector('.tab-sel-btn');
+            if (firstBtn) activateBtn(firstBtn);
+            loadPane(0, tableMeta[0], function () { showPane(0); });
+        }
+    });
+
+})();
+</script>
+}

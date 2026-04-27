@@ -1,0 +1,37 @@
+@model FHC.XMLCheckData.Core.Entities.DmTrangThietBiYT
+<form method="post" data-mau="mau04">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <div class="row g-2">
+        <div class="col-md-1"><label class="form-label small mb-1">STT</label><input asp-for="STT" class="form-control form-control-sm" type="number"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã vật tư <span class="text-danger">*</span></label><input asp-for="MA_VAT_TU" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nhóm VT</label><input asp-for="NHOM_VAT_TU" class="form-control form-control-sm"/></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Tên vật tư <span class="text-danger">*</span></label><input asp-for="TEN_VAT_TU" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã hiệu</label><input asp-for="MA_HIEU" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Số lưu hành</label><input asp-for="SO_LUU_HANH" class="form-control form-control-sm"/></div>
+        <div class="col-md-5"><label class="form-label small mb-1">Tính năng KT</label><input asp-for="TINHNANG_KT" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Quy cách</label><input asp-for="QUY_CACH" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Hãng SX</label><input asp-for="HANG_SX" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Nước SX</label><input asp-for="NUOC_SX" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">ĐVT</label><input asp-for="DON_VI_TINH" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đơn giá</label><input asp-for="DON_GIA" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đơn giá BH</label><input asp-for="DON_GIA_BH" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tỷ lệ TT BH</label><input asp-for="TYLE_TT_BH" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Số lượng</label><input asp-for="SO_LUONG" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Định mức</label><input asp-for="DINH_MUC" class="form-control form-control-sm"/></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Nhà thầu</label><input asp-for="NHA_THAU" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Hợp đồng thầu</label><input asp-for="TT_THAU" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Từ ngày HĐ</label><input asp-for="TU_NGAY_HD" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến ngày HĐ</label><input asp-for="DEN_NGAY_HD" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã CSKCB <span class="text-danger">*</span></label><input asp-for="MA_CSKCB" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Loại thầu</label><input asp-for="LOAI_THAU" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">HT thầu</label><input asp-for="HT_THAU" class="form-control form-control-sm"/></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Mã CSKCB TBYT</label><input asp-for="MA_CSKCB_TBYT" class="form-control form-control-sm"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Từ ngày <span class="text-danger">*</span></label><input asp-for="TU_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input asp-for="DEN_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/></div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i>Lưu</button>
+    </div>
+</form>

@@ -1,0 +1,278 @@
+﻿@using FHC.XMLCheckData.Core.Entities
+@model List<(ApplicationUser User, string Role)>
+@{
+    ViewData["Title"] = "Quản Lý Người Dùng";
+    Layout = "_Layout";
+}
+
+<div class="page-header">
+    <h4><i class="fas fa-users me-2"></i>Quản Lý Người Dùng</h4>
+    <a asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="fas fa-user-plus me-1"></i>Thêm Tài Khoản
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table id="tblUsers" class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:40px">#</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ tên</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th>Đăng nhập cuối</th>
+                    <th style="width:200px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = 0; }
+                @foreach (var (user, role) in Model)
+                {
+                    stt++;
+                    <tr>
+                        <td class="text-muted small">@stt</td>
+                        <td>
+                            <i class="fas fa-user-circle me-1 text-primary"></i>
+                            <strong>@user.UserName</strong>
+                        </td>
+                        <td>@user.FullName</td>
+                        <td>
+                            @switch (role)
+                            {
+                                case "ADMIN":
+                                    <span class="badge bg-danger"><i class="fas fa-crown me-1"></i>ADMIN</span>
+                                    break;
+                                case "MANAGER":
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-user-tie me-1"></i>MANAGER</span>
+                                    break;
+                                case "VALIDATOR":
+                                    <span class="badge bg-primary"><i class="fas fa-check-double me-1"></i>VALIDATOR</span>
+                                    break;
+                                case "VIEWER":
+                                    <span class="badge bg-secondary"><i class="fas fa-eye me-1"></i>VIEWER</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-light text-dark">@role</span>
+                                    break;
+                            }
+                        </td>
+                        <td>
+                            @if (user.IsActive)
+                            {
+                                <span class="badge bg-success"><i class="fas fa-circle me-1" style="font-size:.6rem"></i>Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark"><i class="fas fa-ban me-1"></i>Vô hiệu</span>
+                            }
+                        </td>
+                        <td class="small text-muted">
+                            @(user.CreatedAt != default ? user.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")
+                        </td>
+                        <td class="small text-muted">
+                            @(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Chưa đăng nhập")
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <!-- Edit -->
+                                <a asp-action="Edit" asp-route-id="@user.Id"
+                                   class="btn btn-outline-primary btn-sm" title="Chỉnh sửa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+
+                                <!-- Reset Password -->
+                                <button type="button" class="btn btn-outline-warning btn-sm"
+                                        title="Reset mật khẩu"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalResetPwd"
+                                        data-uid="@user.Id"
+                                        data-uname="@user.UserName">
+                                    <i class="fas fa-key"></i>
+                                </button>
+
+                                <!-- Toggle Active -->
+                                <form asp-action="ToggleActive" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id"/>
+                                    <button type="submit"
+                                            class="btn btn-sm @(user.IsActive ? "btn-outline-secondary" : "btn-outline-success")"
+                                            title="@(user.IsActive ? "Vô hiệu hóa" : "Kích hoạt")"
+                                            onclick="return confirm('@(user.IsActive ? "Vô hiệu hóa" : "Kích hoạt") tài khoản ' + '@user.UserName' + '?')">
+                                        <i class="fas @(user.IsActive ? "fa-toggle-on" : "fa-toggle-off")"></i>
+                                    </button>
+                                </form>
+
+                                <!-- Delete -->
+                                <form asp-action="Delete" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id"/>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                            title="Xóa tài khoản"
+                                            onclick="return confirm('Xóa tài khoản \'@user.UserName\'? Thao tác này không thể hoàn tác!')">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal fade" id="modalResetPwd" tabindex="-1" aria-labelledby="modalResetPwdLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="modalResetPwdLabel">
+                    <i class="fas fa-key me-2"></i>Reset Mật Khẩu
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="ResetPassword" method="post" id="formResetPwd">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="resetPwdUserId"/>
+                <div class="modal-body">
+                    <p class="mb-3">
+                        Đặt mật khẩu mới cho tài khoản:
+                        <strong id="resetPwdUserName" class="text-primary"></strong>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-lock me-1"></i>Mật khẩu mới <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="password" name="newPassword" id="resetPwdInput"
+                                   class="form-control" placeholder="Nhập mật khẩu mới"
+                                   required/>
+                            <button class="btn btn-outline-secondary" type="button" id="btnToggleResetPwd">
+                                <i class="fas fa-eye" id="iconToggleResetPwd"></i>
+                            </button>
+                        </div>
+                        <div id="resetPwdStrength" class="form-text mt-1"></div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-lock me-1"></i>Xác nhận mật khẩu <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" id="resetPwdConfirm"
+                               class="form-control" placeholder="Nhập lại mật khẩu mới" required/>
+                        <div class="invalid-feedback">Mật khẩu xác nhận không khớp.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Hủy
+                    </button>
+                    <button type="submit" class="btn btn-warning text-dark" id="btnResetPwdSubmit">
+                        <i class="fas fa-save me-1"></i>Đặt Mật Khẩu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script>
+$(function () {
+    // DataTable
+    $('#tblUsers').DataTable({
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+        },
+        columnDefs: [
+            { orderable: false, targets: 7 }
+        ],
+        pageLength: 25
+    });
+
+    // Reset password modal — populate user info
+    var modalEl = document.getElementById('modalResetPwd');
+    modalEl.addEventListener('show.bs.modal', function (e) {
+        var btn = e.relatedTarget;
+        document.getElementById('resetPwdUserId').value = btn.dataset.uid;
+        document.getElementById('resetPwdUserName').textContent = btn.dataset.uname;
+        document.getElementById('resetPwdInput').value = '';
+        document.getElementById('resetPwdConfirm').value = '';
+        document.getElementById('resetPwdConfirm').classList.remove('is-invalid');
+        var sb = document.getElementById('resetPwdStrength');
+        if (sb) { sb.textContent = ''; sb.className = 'form-text mt-1'; }
+    });
+
+    // Cảnh báo độ mạnh mật khẩu (không chặn submit)
+    document.getElementById('resetPwdInput').addEventListener('input', function () {
+        var p = this.value || '';
+        var box = document.getElementById('resetPwdStrength');
+        if (!box) return;
+        if (p.length === 0) { box.textContent = ''; box.className = 'form-text mt-1'; return; }
+        var score = 0;
+        if (p.length >= 6)          score++;
+        if (p.length >= 10)         score++;
+        if (/[a-z]/.test(p))        score++;
+        if (/[A-Z]/.test(p))        score++;
+        if (/\d/.test(p))           score++;
+        if (/[^A-Za-z0-9]/.test(p)) score++;
+
+        var label, cls, icon;
+        if (score <= 1)      { label = 'Rất yếu — vẫn cho phép nhưng không khuyến nghị.'; cls='text-danger';  icon='fa-triangle-exclamation'; }
+        else if (score <= 3) { label = 'Yếu — nên thêm chữ hoa/số/ký tự đặc biệt.';        cls='text-warning'; icon='fa-exclamation-circle'; }
+        else if (score <= 4) { label = 'Trung bình — có thể chấp nhận.';                   cls='text-primary'; icon='fa-shield-halved'; }
+        else                 { label = 'Mạnh — an toàn.';                                  cls='text-success'; icon='fa-circle-check'; }
+
+        box.className = 'form-text mt-1 ' + cls;
+        box.innerHTML = '<i class="fas ' + icon + ' me-1"></i>' + label;
+    });
+
+    // Toggle password visibility
+    document.getElementById('btnToggleResetPwd').addEventListener('click', function () {
+        var inp = document.getElementById('resetPwdInput');
+        var icon = document.getElementById('iconToggleResetPwd');
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            inp.type = 'password';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    });
+
+    // Validate password confirmation before submit
+    document.getElementById('formResetPwd').addEventListener('submit', function (e) {
+        var pwd = document.getElementById('resetPwdInput').value;
+        var confirm = document.getElementById('resetPwdConfirm').value;
+        if (pwd !== confirm) {
+            e.preventDefault();
+            document.getElementById('resetPwdConfirm').classList.add('is-invalid');
+        }
+    });
+
+    document.getElementById('resetPwdConfirm').addEventListener('input', function () {
+        this.classList.remove('is-invalid');
+    });
+});
+</script>
+}

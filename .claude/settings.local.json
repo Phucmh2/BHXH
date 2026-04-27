@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet --version)",
+      "Bash(dotnet new *)",
+      "Bash(dotnet sln *)",
+      "Bash(dotnet add *)",
+      "Bash(dotnet ef *)",
+      "Bash(dotnet build *)",
+      "Bash(dir \"D:\\\\00.Work\\\\09.Project\\\\AI\\\\BHXH\\\\src\\\\QD4750Validator.Web\\\\Migrations\")",
+      "Bash(grep -v \"obj\\\\\\\\\")",
+      "Bash(taskkill /F /PID 36372)",
+      "PowerShell(Stop-Process -Id 36372 -Force -ErrorAction SilentlyContinue)",
+      "Bash(python -c \"from PIL import Image, ImageDraw; print\\('ok', Image.__version__ if hasattr\\(Image,'__version__'\\) else '?'\\)\")",
+      "Bash(python \"D:\\\\00.Work\\\\09.Project\\\\AI\\\\BHXH\\\\scripts\\\\gen_login_bg_light.py\")",
+      "Bash(python \"D:\\\\00.Work\\\\09.Project\\\\AI\\\\BHXH\\\\scripts\\\\gen_welcome_bg.py\")",
+      "Bash(sqlcmd -S \".\" -d \"QD4750ValidatorDB\" -E -Q \"SELECT TOP 5 Id, SoYTe, TenBenhVien, MaBenhVien, DiaChi FROM DonViThongTins\")"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\QD4750Validator.Core.csproj.AssemblyReference.cache
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\QD4750Validator.Core.GeneratedMSBuildEditorConfig.editorconfig
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\QD4750Validator.Core.AssemblyInfoInputs.cache
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\QD4750Validator.Core.AssemblyInfo.cs
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\QD4750Validator.Core.csproj.CoreCompileInputs.cache
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\bin\Debug\net8.0\FHC.XMLCheckData.Core.deps.json
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\bin\Debug\net8.0\FHC.XMLCheckData.Core.dll
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\bin\Debug\net8.0\FHC.XMLCheckData.Core.pdb
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\FHC.XMLCheckData.Core.dll
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\refint\FHC.XMLCheckData.Core.dll
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\FHC.XMLCheckData.Core.pdb
+D:\00.Work\09.Project\AI\BHXH\src\QD4750Validator.Core\obj\Debug\net8.0\ref\FHC.XMLCheckData.Core.dll

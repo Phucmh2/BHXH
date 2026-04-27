@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+@* Trang mặc định sau khi đăng nhập — để rỗng theo yêu cầu.
+   Nền trang dùng ảnh welcome_bg.png (BHXH) với watermark FHC.eXMLCheckData chìm. *@
+
+<style>
+    /* Xoá padding mặc định của .app-content khi ở trang Welcome */
+    .app-content:has(.welcome-stage) { padding: 0 !important; }
+
+    .welcome-stage {
+        position: fixed;
+        top:    var(--header-h, 56px);   /* chừa header */
+        left:   var(--sidebar-w);
+        right:  0;
+        bottom: 0;
+        background-image: url('/images/welcome_bg.png');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        transition: left var(--transition);
+        z-index: 0;
+    }
+
+    /* Khi sidebar thu gọn → fill full */
+    body:has(.app-sidebar.collapsed) .welcome-stage { left: 0; }
+
+    /* Responsive mobile */
+    @@media (max-width: 992px) {
+        .welcome-stage { left: 0; }
+    }
+</style>
+
+<div class="welcome-stage"></div>

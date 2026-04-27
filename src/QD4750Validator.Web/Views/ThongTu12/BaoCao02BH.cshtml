@@ -1,0 +1,1059 @@
+@{
+    ViewData["Title"] = "Biểu Mẫu 02/BH — Báo Cáo Quyết Toán";
+    var tenSP   = ViewBag.TenSP  as string ?? "";
+    var moTaSP  = ViewBag.MoTaSP as string ?? "";
+    var currentYear = DateTime.Now.Year;
+    var currentQuy  = (DateTime.Now.Month + 2) / 3;
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="fas fa-file-invoice me-2"></i>Biểu Mẫu 02/BH — Báo Cáo Quyết Toán</h4>
+        <small class="text-muted">Báo cáo quyết toán chi phí khám bệnh, chữa bệnh bảo hiểm y tế theo Quý</small>
+    </div>
+    <a asp-action="LichSuPhien02BH" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-clock-rotate-left me-1"></i>Lịch sử phiên
+    </a>
+</div>
+
+@if (ViewBag.LoadPhienId != null)
+{
+    <div class="alert alert-info py-2 px-3 mb-2 d-flex align-items-center">
+        <i class="fas fa-folder-open me-2"></i>
+        <span>Đang xem phiên <strong>#@ViewBag.LoadPhienId</strong> —
+              dữ liệu được khôi phục từ snapshot, các chữ ký đã ký sẽ được hiển thị.
+              Bạn có thể ký tiếp các vị trí còn thiếu rồi tải PDF mới.</span>
+        <a asp-action="BieuMau02BH" class="btn btn-sm btn-outline-secondary ms-auto">
+            <i class="fas fa-plus me-1"></i>Tạo phiên mới
+        </a>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2 px-3 mb-2">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+    </div>
+}
+
+@* ── Bộ lọc + thông tin đơn vị ─────────────────────────────── *@
+<div class="card shadow-sm mb-2">
+    <div class="card-body py-2 px-3">
+        <form id="filterForm" onsubmit="return false;" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <div class="row g-2 align-items-end flex-nowrap">
+
+                <div class="col-auto" style="min-width:160px">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Quý <span class="text-danger">*</span>
+                    </label>
+                    <select id="quy" class="form-select form-select-sm">
+                        @for (int i = 1; i <= 4; i++)
+                        {
+                            <option value="@i" selected="@(i == currentQuy ? "selected" : null)">Quý @i</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-auto" style="min-width:160px">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Năm <span class="text-danger">*</span>
+                    </label>
+                    <select id="nam" class="form-select form-select-sm">
+                        @for (int y = currentYear + 1; y >= currentYear - 5; y--)
+                        {
+                            <option value="@y" selected="@(y == currentYear ? "selected" : null)">@y</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="button" class="btn btn-primary btn-sm text-nowrap"
+                            id="btnLoad" onclick="loadBaoCao()">
+                        <i class="fas fa-search me-1"></i>Xem dữ liệu
+                    </button>
+                </div>
+
+                @* Xuất PDF + tiện ích — đẩy về phải bằng ms-auto *@
+                <div class="col-auto d-flex align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-success btn-sm text-nowrap"
+                            id="btnXuat" onclick="xuatPdf()" disabled>
+                        <i class="fas fa-file-pdf me-2"></i>Xuất PDF
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            onclick="window.print()" title="Xem in (trên trình duyệt)">
+                        <i class="fas fa-print"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm"
+                            id="btnDayGD" onclick="dayGiamDinh()" disabled
+                            title="Đẩy giám định — chỉ kích hoạt khi đủ 3 chữ ký">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── Cấu hình SP ───────────────────────────────────────────── *@
+<div class="card shadow-sm mb-3 no-print">
+    <div class="card-header py-2 bg-light d-flex align-items-center">
+        <i class="fas fa-cog me-2 text-secondary"></i>
+        <span class="fw-semibold small">Cấu hình Stored Procedure — Mẫu 02/BH</span>
+        <button type="button" class="btn btn-link btn-sm ms-auto p-0 text-decoration-none"
+                data-bs-toggle="collapse" data-bs-target="#spCfgBody"
+                aria-expanded="false">
+            <i class="fas fa-chevron-down me-1"></i>Mở / Đóng
+        </button>
+    </div>
+    <div class="collapse" id="spCfgBody">
+        <div class="card-body py-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">
+                        Tên Stored Procedure <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="tenSP" class="form-control form-control-sm font-monospace"
+                           value="@tenSP" placeholder="vd: sp_export_bieu_mau_02bh"/>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">Ghi chú</label>
+                    <input type="text" id="moTaSP" class="form-control form-control-sm"
+                           value="@moTaSP" placeholder="Mô tả ngắn"/>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="button" class="btn btn-primary btn-sm flex-fill" onclick="saveSP()">
+                        <i class="fas fa-save me-1"></i>Lưu
+                    </button>
+                </div>
+            </div>
+            <div class="form-text mt-2">
+                <i class="fas fa-info-circle me-1"></i>
+                SP nhận 2 tham số <code>@@Quy INT</code>, <code>@@Nam INT</code> và trả về các cột:
+                <code>MA_CSKCB, TEN_CSKCB, LOAI_DT (1-4), SO_LUOT, TONG_CHI_BV, TONG_CHI_BH,
+                BH_DENGHI_TT, NB_CUNG_CT, VIEN_TRO, NB_TU_TRA</code>.
+            </div>
+            <div id="spAlert" class="alert d-none mt-2 py-2 small"></div>
+        </div>
+    </div>
+</div>
+
+@* ── Khung báo cáo ─────────────────────────────────────────── *@
+<div id="reportEmpty" class="card shadow-sm">
+    <div class="card-body text-center py-5 text-muted">
+        <i class="fas fa-file-invoice fa-2x mb-2 opacity-50"></i>
+        <p class="mb-0 small">Chọn Quý / Năm và nhấn <strong>Xem báo cáo</strong> để hiển thị.</p>
+    </div>
+</div>
+
+@{
+    var _dvTenBV = (string)(ViewBag.DonVi_TenBenhVien ?? "");
+    var _dvMaBV  = (string)(ViewBag.DonVi_MaBenhVien  ?? "");
+    var _dvMissing = string.IsNullOrWhiteSpace(_dvTenBV) || string.IsNullOrWhiteSpace(_dvMaBV);
+}
+
+@if (_dvMissing)
+{
+    <div class="alert alert-warning d-flex align-items-center py-2 px-3 mb-2 no-print">
+        <i class="fas fa-triangle-exclamation me-2 text-warning"></i>
+        <div class="flex-grow-1 small">
+            <strong>Chưa cấu hình thông tin đơn vị.</strong>
+            Báo cáo sẽ hiển thị "..............." ở vị trí TÊN ĐƠN VỊ và MÃ ĐƠN VỊ.
+            Vào <a asp-controller="DonVi" asp-action="ThongTinDonVi" class="alert-link">
+                Quản Trị → Thông Tin Đơn Vị
+            </a> để cấu hình.
+        </div>
+        <a asp-controller="DonVi" asp-action="ThongTinDonVi"
+           class="btn btn-sm btn-warning ms-2">
+            <i class="fas fa-cog me-1"></i>Cấu hình ngay
+        </a>
+    </div>
+}
+
+<div id="reportWrap" class="d-none">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div id="reportArea" class="bc02bh-paper">
+                @{
+                    var dvTenBV  = _dvTenBV;
+                    var dvMaBV   = _dvMaBV;
+                }
+                <!-- Header theo template Mẫu 02/BH:
+                     Trái: TÊN ĐƠN VỊ + MÃ ĐƠN VỊ
+                     Giữa: Quốc hiệu
+                     Phải: Mẫu số 02/BH -->
+                <div class="d-flex align-items-start mb-3 gap-3">
+                    <div style="flex:1;min-width:0">
+                        <div class="fw-semibold">
+                            <span class="text-uppercase">TÊN ĐƠN VỊ:</span>
+                            <span class="ms-1">@(string.IsNullOrWhiteSpace(dvTenBV) ? "..............." : dvTenBV)</span>
+                        </div>
+                        <div class="fw-semibold">
+                            <span class="text-uppercase">MÃ ĐƠN VỊ:</span>
+                            <span class="ms-1 font-monospace">@(string.IsNullOrWhiteSpace(dvMaBV) ? "..............." : dvMaBV)</span>
+                        </div>
+                    </div>
+                    <div class="text-center" style="flex:1.5">
+                        <div class="fw-bold">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                        <div><em>Độc lập - Tự do - Hạnh phúc</em></div>
+                    </div>
+                    <div class="text-end fw-semibold" style="min-width:120px">Mẫu số 02/BH</div>
+                </div>
+
+                <h5 class="text-center fw-bold text-uppercase mb-1">
+                    Báo cáo quyết toán chi phí khám bệnh, chữa bệnh bảo hiểm y tế
+                </h5>
+                <div class="text-center mb-2">
+                    Quý <span id="rpQuy" class="fw-semibold">—</span>
+                    &nbsp;năm&nbsp;<span id="rpNam" class="fw-semibold">—</span>
+                </div>
+                <div class="text-end fst-italic small mb-1">Đơn vị: đồng</div>
+
+                <!-- Bảng báo cáo -->
+                <table class="bc02bh-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" style="width:48px">STT</th>
+                            <th rowspan="2">Chỉ tiêu</th>
+                            <th rowspan="2" style="width:70px">Số lượt</th>
+                            <th rowspan="2">Tổng chi khám bệnh, chữa bệnh</th>
+                            <th rowspan="2">Chi phí khám bệnh, chữa bệnh bảo hiểm y tế</th>
+                            <th colspan="2">Trong đó</th>
+                            <th rowspan="2">Chi phí được viện trợ, tài trợ</th>
+                            <th rowspan="2">Chi phí người bệnh tự trả</th>
+                        </tr>
+                        <tr>
+                            <th>Đề nghị quỹ BHYT thanh toán</th>
+                            <th>Người bệnh cùng chi trả</th>
+                        </tr>
+                        <tr class="col-idx">
+                            <th>(A)</th>
+                            <th>(B)</th>
+                            <th>(1)</th>
+                            <th>(2) = (3+6+7)</th>
+                            <th>(3) = (4+5)</th>
+                            <th>(4)</th>
+                            <th>(5)</th>
+                            <th>(6)</th>
+                            <th>(7)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportBody"></tbody>
+                </table>
+
+                <!-- Tổng chữ -->
+                <div class="mt-2 small">
+                    Chi phí khám bệnh, chữa bệnh bảo hiểm y tế đề nghị quỹ bảo hiểm y tế thanh toán:
+                    <strong id="rpTotalBhtt">—</strong> đồng
+                    (viết bằng chữ: <em id="rpTotalBhttText">—</em>).
+                </div>
+
+                <!-- Ngày / Chữ ký -->
+                <div class="text-end fst-italic mt-3">
+                    Ngày <span id="rpNgay">……</span> tháng <span id="rpThang">……</span> năm <span id="rpNam2">……</span>
+                </div>
+
+                @{
+                    var kttUsers        = (System.Collections.IEnumerable?)ViewBag.UserListKtt
+                                          ?? Array.Empty<object>();
+                    var ttUsers         = (System.Collections.IEnumerable?)ViewBag.UserListTt
+                                          ?? Array.Empty<object>();
+                    var currentUserId   = (string)(ViewBag.CurrentUserId   ?? "");
+                    var currentUserName = (string)(ViewBag.CurrentUserName ?? "");
+                    var currentFullName = (string)(ViewBag.CurrentFullName ?? "");
+
+                    // Helper: render label "FullName (UserName)" cho combo
+                    static (string id, string label) ToOpt(object u)
+                    {
+                        var t  = u.GetType();
+                        var id = (string)t.GetProperty("id")!.GetValue(u)!;
+                        var un = (string)(t.GetProperty("userName")!.GetValue(u) ?? "");
+                        var fn = (string)(t.GetProperty("fullName")!.GetValue(u) ?? "");
+                        return (id, string.IsNullOrEmpty(fn) ? un : $"{fn} ({un})");
+                    }
+
+                    var kttList = kttUsers.Cast<object>().Select(ToOpt).ToList();
+                    var ttList  = ttUsers .Cast<object>().Select(ToOpt).ToList();
+                }
+
+                <div class="row mt-1 text-center">
+                    @foreach (var (role, label, isLocked) in new[] {
+                        ("NGUOILAPBIEU",   "NGƯỜI LẬP BIỂU",     true),
+                        ("KETOANTRUONG",   "KẾ TOÁN TRƯỞNG",     false),
+                        ("THUTRUONGDONVI", "THỦ TRƯỞNG ĐƠN VỊ",  false),
+                    })
+                    {
+                        // Pick list theo role
+                        var roleList = role == "KETOANTRUONG"   ? kttList
+                                     : role == "THUTRUONGDONVI" ? ttList
+                                     : new List<(string id, string label)>();
+                        // Auto-select khi chỉ có 1 user
+                        var autoId = roleList.Count == 1 ? roleList[0].id : "";
+
+                        <div class="col-4">
+                            <div class="fw-bold">@label</div>
+                            <div class="fst-italic small mb-1">(Ký, họ tên@(role == "THUTRUONGDONVI" ? ", đóng dấu" : ""))</div>
+
+                            @* Combo chọn user ký vị trí này — bị ẩn sau khi vị trí đã ký *@
+                            <div class="no-print mb-2 px-2 signer-wrap" data-role="@role">
+                                @if (isLocked)
+                                {
+                                    <input type="hidden" class="signer-user" data-role="@role" value="@currentUserId"/>
+                                    <div class="form-control form-control-sm bg-light text-truncate" title="@currentFullName (@currentUserName)"
+                                         style="font-size:.78rem;cursor:not-allowed">
+                                        <i class="fas fa-user-lock me-1 text-muted"></i>
+                                        <strong>@(string.IsNullOrEmpty(currentFullName) ? currentUserName : currentFullName)</strong>
+                                        <span class="text-muted">(@currentUserName)</span>
+                                    </div>
+                                }
+                                else if (roleList.Count == 0)
+                                {
+                                    @* Không có user nào tích chức danh tương ứng *@
+                                    <input type="hidden" class="signer-user" data-role="@role" value=""/>
+                                    <div class="form-control form-control-sm border-warning text-truncate"
+                                         style="font-size:.75rem;background:#fff8e1">
+                                        <i class="fas fa-triangle-exclamation me-1 text-warning"></i>
+                                        <span class="text-muted">Chưa có user gắn chức danh này</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <select class="form-select form-select-sm signer-user" data-role="@role"
+                                            style="font-size:.8rem">
+                                        @if (roleList.Count > 1)
+                                        {
+                                            <option value="">— Chọn người ký —</option>
+                                        }
+                                        @foreach (var (id, lbl) in roleList)
+                                        {
+                                            <option value="@id" selected="@(id == autoId ? "selected" : null)">@lbl</option>
+                                        }
+                                    </select>
+                                }
+                            </div>
+
+                            <div class="sig-box" data-role="@role">
+                                <div class="sig-empty small text-muted">(chưa ký)</div>
+                                <div class="sig-filled d-none text-center">
+                                    <img class="sig-image mb-1" alt=""
+                                         style="max-height:80px;max-width:213px;display:none"/>
+                                    <div class="small">
+                                        <span class="text-muted">Người ký:</span>
+                                        <strong class="sig-display-name text-success"></strong>
+                                    </div>
+                                    <div class="small text-muted">
+                                        Ngày ký: <span class="sig-time"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-primary mt-2 no-print btn-sign"
+                                    data-role="@role"
+                                    onclick="kySo('@role', this)">
+                                <i class="fas fa-signature me-1"></i>Ký số
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger mt-2 no-print d-none btn-clear"
+                                    data-role="@role"
+                                    onclick="xoaChuKy('@role')">
+                                <i class="fas fa-times me-1"></i>Xoá
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <!-- Ghi chú -->
+                <div class="small mt-4 fst-italic">
+                    Ghi chú: (*) ghi lần lượt cơ sở khám bệnh, chữa bệnh ký hợp đồng và các cơ sở khám bệnh,
+                    chữa bệnh trực thuộc trong hợp đồng
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Ký số info (trạng thái CKS đang dùng) *@
+<div id="kySoInfo" class="mt-2 d-none no-print"></div>
+
+@section Scripts {
+<style>
+/* ── Report paper ───────────────────────────────────────── */
+.bc02bh-paper  { background:#fff; padding:1rem 1.2rem; min-height:600px; font-size:.88rem; color:#111; }
+.bc02bh-paper h5 { letter-spacing:.3px; }
+
+.bc02bh-table  { width:100%; border-collapse:collapse; font-size:.82rem; }
+.bc02bh-table th,
+.bc02bh-table td { border:1px solid #333; padding:4px 6px; vertical-align:middle; }
+.bc02bh-table thead th { background:#eef2f7; text-align:center; font-weight:600; }
+.bc02bh-table thead .col-idx th { font-weight:500; background:#f7f9fc; }
+.bc02bh-table .row-group  { background:#fef9e7; font-weight:600; }
+.bc02bh-table .row-total  { background:#e8f5e9; font-weight:700; }
+.bc02bh-table .row-bold   { font-weight:700; }
+.bc02bh-table .row-bold td { font-weight:700; }
+.bc02bh-table .num        { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.bc02bh-table .center     { text-align:center; }
+
+.sig-box { min-height:70px; border-bottom:1px solid transparent; padding:.5rem 0 .25rem; }
+.sig-box.signed { border-bottom-color:transparent; }
+
+/* Print ───────────────────────────────────────────────── */
+@@media print {
+    body > * { visibility:hidden !important; }
+    #reportWrap, #reportWrap * { visibility:visible !important; }
+    #reportWrap { position:absolute; top:0; left:0; width:100%; }
+    .no-print { display:none !important; }
+    .card { border:none !important; box-shadow:none !important; }
+    .card-body { padding:0 !important; }
+}
+</style>
+<script>
+(function () {
+    const CSRF = document.querySelector('[name="__RequestVerificationToken"]').value;
+    // State hiện tại — rows phẳng (STT, CHI_TIEU, SO_LUOT, T_*)
+    let currentReport = null;                // { quy, nam, rows: [...] }
+    const signatures  = {};                  // { role: { signerName, serial, signedAt } }
+
+    // ID user đang đăng nhập — dùng để kiểm soát ai ký được vị trí nào
+    const _currentUserId = '@(ViewBag.CurrentUserId ?? "")';
+
+    // ── Khi mở phiên cũ qua URL ?phienId=X — server inject các biến này ──
+    @if (ViewBag.LoadPhienId != null)
+    {
+        <text>
+        const _initialPhien = {
+            id:   @ViewBag.LoadPhienId,
+            meta: @Html.Raw(ViewBag.LoadMeta ?? "null")
+        };
+        </text>
+    }
+    else
+    {
+        <text>const _initialPhien = null;</text>
+    }
+
+    /* ── Load báo cáo ─────────────────────────────────────────── */
+    window.loadBaoCao = function () {
+        const quy = parseInt($('#quy').val(), 10);
+        const nam = parseInt($('#nam').val(), 10);
+
+        const fd = new FormData();
+        fd.append('quy', quy);
+        fd.append('nam', nam);
+
+        fetch('/ThongTu12/LoadBaoCao02BH', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.ok) { toast(res.error || 'Lỗi', 'danger'); return; }
+
+            currentReport = { quy: res.quy, nam: res.nam, rows: res.rows || [] };
+            renderReport();
+            // Reset phienId + signatures khi load báo cáo mới
+            _pdfPhienId = null;
+            Object.keys(signatures).forEach(k => delete signatures[k]);
+            document.querySelectorAll('.sig-filled').forEach(e => e.classList.add('d-none'));
+            document.querySelectorAll('.sig-empty').forEach(e => e.classList.remove('d-none'));
+            document.querySelectorAll('.btn-sign').forEach(b => b.classList.remove('d-none'));
+            document.querySelectorAll('.btn-clear').forEach(b => b.classList.add('d-none'));
+            // Hiện lại tất cả combo chọn user (đã ẩn ở phiên trước)
+            document.querySelectorAll('.signer-wrap').forEach(w => w.classList.remove('d-none'));
+            // Re-enable combo người ký + auto-select nếu chỉ có 1 lựa chọn
+            document.querySelectorAll('.signer-user').forEach(el => {
+                if (el.tagName !== 'SELECT') return;
+                el.disabled = false;
+                // Lọc option có value (bỏ placeholder rỗng)
+                const opts = Array.from(el.options).filter(o => o.value);
+                if (opts.length === 1) {
+                    // Chỉ có 1 user → auto-select
+                    el.value = opts[0].value;
+                } else {
+                    // Nhiều user → buộc user phải chủ động chọn
+                    el.value = '';
+                }
+            });
+
+            // Cập nhật trạng thái nút ký theo nghiệp vụ (NLB ký trước, đúng user)
+            updateButtonStates();
+
+            $('#reportEmpty').addClass('d-none');
+            $('#reportWrap').removeClass('d-none');
+            $('#btnXuat').prop('disabled', false);
+
+            toast(`Đã tải báo cáo — ${currentReport.rows.length} dòng`, 'success');
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'));
+    };
+
+    function fmt(v)  { v = Number(v || 0); return v === 0 ? '-' : v.toLocaleString('vi-VN'); }
+    function num(v)  { return Number(v || 0); }
+
+    /** Suy ra loại dòng theo STT/CHI_TIEU:
+     *   - "total"  : CHI_TIEU bắt đầu bằng "Tổng cộng"
+     *   - "group"  : STT là 1 ký tự chữ cái (A, B, …) HOẶC CHI_TIEU in HOA
+     *   - "detail" : còn lại
+     */
+    function classifyRow(r) {
+        const stt = (r.stt || '').trim();
+        const chi = (r.chiTieu || '').trim();
+        if (chi.toLowerCase().startsWith('tổng cộng') ||
+            chi.toLowerCase().startsWith('tong cong')) return 'total';
+        if (stt.length === 1 && /[A-Za-z]/.test(stt)) return 'group';
+        if (!stt && chi && chi === chi.toUpperCase())  return 'group';
+        return 'detail';
+    }
+
+    /* ── Render bảng báo cáo ─────────────────────────────────── */
+    function renderReport() {
+        $('#rpQuy').text(currentReport.quy);
+        $('#rpNam').text(currentReport.nam);
+
+        const today = new Date();
+        $('#rpNgay').text(today.getDate());
+        $('#rpThang').text(today.getMonth() + 1);
+        $('#rpNam2').text(today.getFullYear());
+
+        const $body = $('#reportBody').empty();
+
+        // Giá trị "Đề nghị quỹ BHYT thanh toán" của dòng tổng (nếu có) —
+        // ưu tiên lấy từ row total do SP trả; nếu không có, cộng tất cả detail.
+        let totalBhtt    = 0;
+        let hasTotalRow  = false;
+        let fallbackBhtt = 0;
+
+        currentReport.rows.forEach(r => {
+            const kind = classifyRow(r);
+            if (kind === 'total') { totalBhtt = num(r.bhTt); hasTotalRow = true; }
+            if (kind === 'detail') fallbackBhtt += num(r.bhTt);
+
+            let cls = kind === 'group' ? 'row-group'
+                    : kind === 'total' ? 'row-total' : '';
+            if (r.isBold) cls += ' row-bold';
+
+            $body.append(`
+                <tr class="${cls}">
+                    <td class="center">${r.stt || ''}</td>
+                    <td>${r.chiTieu || ''}</td>
+                    <td class="num">${fmt(r.soLuot)}</td>
+                    <td class="num">${fmt(r.tongBv)}</td>
+                    <td class="num">${fmt(r.tongBh)}</td>
+                    <td class="num">${fmt(r.bhTt)}</td>
+                    <td class="num">${fmt(r.nbCct)}</td>
+                    <td class="num">${fmt(r.nguonKhac)}</td>
+                    <td class="num">${fmt(r.nbTt)}</td>
+                </tr>
+            `);
+        });
+
+        const bhtt = hasTotalRow ? totalBhtt : fallbackBhtt;
+        $('#rpTotalBhtt').text(bhtt.toLocaleString('vi-VN'));
+        $('#rpTotalBhttText').text(soThanhChu(bhtt));
+    }
+
+    /* ── Số → chữ tiếng Việt (rút gọn) ────────────────────────── */
+    function soThanhChu(n) {
+        n = Math.round(Number(n || 0));
+        if (n === 0) return 'không đồng';
+        const c = ['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+        function duoi3(s, full) {
+            let t = parseInt(s,10), r = '';
+            const tram = Math.floor(t/100), chuc = Math.floor((t%100)/10), dv = t%10;
+            if (full || tram>0) r += c[tram] + ' trăm';
+            if (chuc>1)         r += ' ' + c[chuc] + ' mươi';
+            else if (chuc===1)  r += ' mười';
+            else if ((full||tram>0) && dv>0) r += ' lẻ';
+            if (chuc>1 && dv===1)   r += ' mốt';
+            else if (chuc>=1 && dv===5) r += ' lăm';
+            else if (dv>0)              r += ' ' + c[dv];
+            return r.trim();
+        }
+        const units = ['', ' nghìn', ' triệu', ' tỷ'];
+        let s = String(n), parts = [], out = '';
+        while (s.length > 0) {
+            parts.unshift(s.slice(-3));
+            s = s.slice(0, -3);
+        }
+        for (let i = 0; i < parts.length; i++) {
+            const n3 = parseInt(parts[i], 10);
+            if (n3 === 0) continue;
+            out += ' ' + duoi3(parts[i], i < parts.length-1) + units[parts.length-1-i];
+        }
+        out = out.trim() + ' đồng';
+        return out.charAt(0).toUpperCase() + out.slice(1);
+    }
+
+    /* ── Hash báo cáo (client) ─────────────────────────────────── */
+    function reportHash() {
+        if (!currentReport) return '';
+        // Hash đơn giản: JSON canonical của các dòng phẳng
+        const s = JSON.stringify({
+            q: currentReport.quy, n: currentReport.nam,
+            r: currentReport.rows.map(x => [
+                x.stt, x.chiTieu, x.soLuot,
+                x.tongBv, x.tongBh, x.bhTt,
+                x.nbCct, x.nguonKhac, x.nbTt
+            ])
+        });
+        // murmur-ish rút gọn
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = (h * 16777619) >>> 0;
+        }
+        return h.toString(16);
+    }
+
+    /* ── Ký số tại vị trí ────────────────────────────────────── */
+    // phienId của PDF đã ký trên server (null nếu chưa ký lần nào)
+    let _pdfPhienId = null;
+
+    /* ── Kiểm soát nút Ký số + khoá combo theo nghiệp vụ ─────────────────
+       Quy tắc:
+       1) NGƯỜI LẬP BIỂU phải ký ĐẦU TIÊN.
+          Trước khi NLB ký → 2 nút Ký số ở KTT/TT bị tắt.
+       2) Sau khi NLB ký → combo KTT/TT khoá (không cho đổi user).
+       3) User đăng nhập chỉ được bấm Ký số tại vị trí mình được chọn:
+          • currentUser == userId của vị trí → nút bật
+          • Khác → nút tắt (kèm tooltip giải thích).
+       4) Vị trí đã ký → nút bị ẩn (logic sẵn có) — hàm này skip vị trí đó.
+    ────────────────────────────────────────────────────────────────── */
+    function updateButtonStates() {
+        const nlbSigned = !!signatures.NGUOILAPBIEU;
+
+        ['NGUOILAPBIEU', 'KETOANTRUONG', 'THUTRUONGDONVI'].forEach(role => {
+            const btn = document.querySelector(`.btn-sign[data-role="${role}"]`);
+            if (!btn) return;
+            // Vị trí đã ký → bỏ qua (UI đã hide button)
+            if (signatures[role]) { btn.disabled = true; btn.title = ''; return; }
+
+            const sel    = document.querySelector(`.signer-user[data-role="${role}"]`);
+            const userId = (sel?.value || '').trim();
+
+            let enabled = true, reason = '';
+
+            if (role === 'NGUOILAPBIEU') {
+                // NLB locked = current user — luôn enable
+                enabled = (userId === _currentUserId);
+                if (!enabled) reason = 'Bạn không phải người lập biểu';
+            } else {
+                // KTT/TT — phải sau NLB và đúng người
+                if (!nlbSigned) {
+                    enabled = false;
+                    reason  = 'Người lập biểu phải ký trước';
+                } else if (!userId) {
+                    enabled = false;
+                    reason  = 'Chưa chọn người ký';
+                } else if (userId !== _currentUserId) {
+                    enabled = false;
+                    reason  = 'Bạn không phải người ký vị trí này';
+                }
+            }
+
+            btn.disabled = !enabled;
+            btn.title    = reason;
+            // Visual feedback: thêm class faded khi disabled
+            btn.classList.toggle('opacity-50', !enabled);
+        });
+
+        // Sau khi NLB ký → khoá combo KTT/TT (cho cả lần ký kế tiếp)
+        if (nlbSigned) {
+            ['KETOANTRUONG', 'THUTRUONGDONVI'].forEach(role => {
+                const sel = document.querySelector(`.signer-user[data-role="${role}"]`);
+                if (sel?.tagName === 'SELECT') sel.disabled = true;
+            });
+        }
+
+        // Đẩy giám định — chỉ enable khi đủ 3 chữ ký
+        const allSigned = !!signatures.NGUOILAPBIEU
+                       && !!signatures.KETOANTRUONG
+                       && !!signatures.THUTRUONGDONVI;
+        const btnGD = document.getElementById('btnDayGD');
+        if (btnGD) {
+            btnGD.disabled = !allSigned;
+            btnGD.title    = allSigned
+                ? 'Đẩy giám định (sẽ phát triển sau)'
+                : 'Đẩy giám định — chỉ kích hoạt khi đủ 3 chữ ký';
+        }
+    }
+
+    window.kySo = function (role, btn) {
+        if (!currentReport) { toast('Chưa có báo cáo để ký', 'warning'); return; }
+        if (signatures[role]) { toast('Vị trí này đã ký', 'info'); return; }
+
+        // Lấy userId từ combo chọn người ký
+        const signerInput = document.querySelector('.signer-user[data-role="' + role + '"]');
+        const signerUserId = signerInput ? signerInput.value : '';
+        if (!signerUserId) {
+            toast('Vui lòng chọn người ký cho vị trí ' + role, 'warning');
+            return;
+        }
+
+        // ── Ràng buộc: NGƯỜI LẬP BIỂU chỉ được ký khi đã chọn KTT và TT đơn vị ──
+        if (role === 'NGUOILAPBIEU') {
+            const ktt = document.querySelector('.signer-user[data-role="KETOANTRUONG"]')?.value || '';
+            const tt  = document.querySelector('.signer-user[data-role="THUTRUONGDONVI"]')?.value || '';
+            const missing = [];
+            if (!ktt) missing.push('Kế toán trưởng');
+            if (!tt)  missing.push('Thủ trưởng đơn vị');
+            if (missing.length > 0) {
+                toast('Chưa chọn người ký cho: ' + missing.join(' & ')
+                      + '. Vui lòng chọn đầy đủ trước khi ký Người lập biểu.',
+                      'danger', 6000);
+                return;
+            }
+        }
+
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang ký PAdES...';
+
+        fetch('/ThongTu12/KySoBaoCao02BH', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': CSRF
+            },
+            body: JSON.stringify({
+                phienId:      _pdfPhienId,
+                viTri:        role,
+                quy:          currentReport.quy,
+                nam:          currentReport.nam,
+                signerUserId: signerUserId,
+                // rows chỉ gửi ở lần ký ĐẦU TIÊN (phienId null) để server build PDF
+                rows: _pdfPhienId ? null : currentReport.rows.map(r => ({
+                    stt: r.stt || '', chiTieu: r.chiTieu || '',
+                    soLuot: r.soLuot || 0,
+                    tongBv: r.tongBv || 0, tongBh: r.tongBh || 0,
+                    bhTt:   r.bhTt   || 0, nbCct:  r.nbCct  || 0,
+                    nguonKhac: r.nguonKhac || 0, nbTt: r.nbTt || 0,
+                    isBold: !!r.isBold
+                }))
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.ok) { toast(res.error || 'Ký thất bại', 'danger', 7000); return; }
+
+            _pdfPhienId = res.phienId;
+            signatures[role] = {
+                signerUserId: signerUserId,
+                signerName:   res.signerName,
+                chucDanh:     res.chucDanh    || '',
+                displayName:  res.displayName || res.signerName,
+                serial:       res.serial,
+                signedAt:     res.signedAt
+            };
+
+            // UI: cấu trúc mới — Hình ảnh + Người ký + Ngày ký
+            const $box = $(`.sig-box[data-role="${role}"]`);
+            $box.find('.sig-empty').addClass('d-none');
+            $box.find('.sig-display-name').text(signatures[role].displayName);
+            $box.find('.sig-time').text(res.signedAt);
+            // Load ảnh chữ ký theo signerUserId
+            const $img = $box.find('.sig-image');
+            $img.attr('src', '/ChuKySo/AnhChuKyByUser?userId=' + encodeURIComponent(signerUserId)
+                            + '&_t=' + Date.now())
+                .on('load', function () { if (this.naturalWidth > 0) this.style.display = 'inline-block'; })
+                .on('error', function () { this.style.display = 'none'; });
+            $box.find('.sig-filled').removeClass('d-none');
+
+            // Disable combo chọn user (đã ký, không cho đổi)
+            if (signerInput && signerInput.tagName === 'SELECT') signerInput.disabled = true;
+
+            $(`.btn-sign[data-role="${role}"]`).addClass('d-none');
+            // Ẩn combo "current user" — tránh hiển thị nhầm thông tin user khác
+            $(`.signer-wrap[data-role="${role}"]`).addClass('d-none');
+            // Chỉ user vừa ký mới thấy nút Hủy ký — user khác sẽ ẩn
+            if (signerUserId === _currentUserId) {
+                $(`.btn-clear[data-role="${role}"]`).removeClass('d-none');
+            } else {
+                $(`.btn-clear[data-role="${role}"]`).addClass('d-none');
+            }
+
+            // Cập nhật trạng thái 2 nút còn lại sau khi role này vừa ký
+            updateButtonStates();
+            toast('Đã ký PAdES tại vị trí ' + role + ' — Phiên #' + res.phienId, 'success');
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'))
+        .finally(() => { btn.disabled = false; btn.innerHTML = orig; });
+    };
+
+    // Khi chữ ký đã "incremental" vào PDF trên server thì KHÔNG thể gỡ được
+    // (PAdES chỉ cho phép append, không cho delete). Chỉ cho phép "bỏ chọn"
+    // UI — chữ ký vẫn nằm trong file PDF đã lưu.
+    window.xoaChuKy = function (role) {
+        if (!confirm(
+            'Hủy chữ ký tại vị trí này sẽ đánh dấu phiên là "Đã hủy" trong lịch sử.\n' +
+            'PAdES không cho phép xoá chữ ký đã nhúng vào file PDF — file gốc trên server vẫn giữ chữ ký.\n\n' +
+            'Bạn có chắc muốn hủy phiên ký này?')) return;
+
+        // Cập nhật UI ngay
+        delete signatures[role];
+        const $box = $(`.sig-box[data-role="${role}"]`);
+        $box.find('.sig-filled').addClass('d-none');
+        $box.find('.sig-empty').removeClass('d-none');
+        $(`.btn-sign[data-role="${role}"]`).removeClass('d-none');
+        $(`.btn-clear[data-role="${role}"]`).addClass('d-none');
+        // Hiện lại combo chọn user — vị trí này có thể ký lại
+        $(`.signer-wrap[data-role="${role}"]`).removeClass('d-none');
+        updateButtonStates();
+
+        // Gọi server đánh dấu phiên cancelled (nếu phiên đã được lưu)
+        if (!_pdfPhienId) return;
+        const fd = new FormData();
+        fd.append('phienId', _pdfPhienId);
+        fd.append('viTri',   role);
+        fetch('/ThongTu12/HuyChuKy02BH', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) toast('Đã hủy phiên ký', 'warning');
+            else        toast(res.error || 'Lỗi', 'danger');
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'));
+    };
+
+    /* ── Xuất PDF ────────────────────────────────────────────
+       • Nếu đã có chữ ký (có phienId) → download PDF PAdES đã lưu trên server
+       • Nếu chưa ký → generate PDF unsigned on-the-fly
+    ────────────────────────────────────────────────────────── */
+    /* ── Đẩy giám định — gọi /ThongTu12/GuiGiamDinh trên phienId hiện tại ── */
+    window.dayGiamDinh = function () {
+        if (!_pdfPhienId) { toast('Chưa có phiên đã ký để gửi.', 'warning'); return; }
+        if (!confirm('Gửi báo cáo 02/BH (phiên #' + _pdfPhienId + ') lên Cổng giám định BHXH?')) return;
+
+        const $btn = $('#btnDayGD');
+        const orig = $btn.html();
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+        const fd = new FormData();
+        fd.append('phienId', _pdfPhienId);
+        fd.append('__RequestVerificationToken', CSRF);
+        fetch('/ThongTu12/GuiGiamDinh', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) toast(res.message || 'Đã gửi giám định', 'success', 6000);
+            else        toast(res.error  || 'Gửi giám định thất bại', 'danger', 8000);
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'))
+        .finally(() => { $btn.prop('disabled', false).html(orig); updateButtonStates(); });
+    };
+
+    window.xuatPdf = function () {
+        if (!currentReport) return;
+
+        // Đã ký → download trực tiếp từ server (PDF đã có chữ ký PAdES)
+        if (_pdfPhienId) {
+            window.location.href = '/ThongTu12/DownloadFile?phienId='
+                                   + _pdfPhienId + '&signed=true';
+            toast('Đang tải PDF đã ký PAdES — verify được bằng Adobe Reader', 'success');
+            return;
+        }
+
+        // Chưa ký → generate unsigned PDF
+        const $btn = $('#btnXuat'); const orig = $btn.html();
+        $btn.prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span>Đang tạo PDF...');
+
+        const payload = {
+            quy:  currentReport.quy,
+            nam:  currentReport.nam,
+            rows: currentReport.rows.map(r => ({
+                stt:       r.stt || '',
+                chiTieu:   r.chiTieu || '',
+                soLuot:    r.soLuot    || 0,
+                tongBv:    r.tongBv    || 0,
+                tongBh:    r.tongBh    || 0,
+                bhTt:      r.bhTt      || 0,
+                nbCct:     r.nbCct     || 0,
+                nguonKhac: r.nguonKhac || 0,
+                nbTt:      r.nbTt      || 0,
+                isBold:    !!r.isBold
+            })),
+            signatures: signatures
+        };
+
+        fetch('/ThongTu12/XuatPdfBaoCao02BH', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': CSRF
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(resp => {
+            if (!resp.ok) { toast('Xuất PDF thất bại (HTTP ' + resp.status + ')', 'danger'); return; }
+            const cd = resp.headers.get('Content-Disposition') || '';
+            let fname = `BAOCAO_02BH_Q${currentReport.quy}_${currentReport.nam}.pdf`;
+            const m = cd.match(/filename="?([^";]+)"?/);
+            if (m) fname = m[1];
+            resp.blob().then(b => {
+                const url = URL.createObjectURL(b);
+                const a = document.createElement('a');
+                a.href = url; a.download = fname;
+                document.body.appendChild(a); a.click();
+                setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+                toast('Đã xuất PDF: ' + fname, 'success');
+            });
+        })
+        .catch(() => toast('Lỗi kết nối máy chủ', 'danger'))
+        .finally(() => $btn.prop('disabled', false).html(orig));
+    };
+
+    /* ── Cấu hình SP ────────────────────────────────────────── */
+    window.saveSP = function () {
+        const tenSP = $('#tenSP').val().trim();
+        if (!tenSP) { spAlert('Tên SP không được để trống', 'danger'); return; }
+        const fd = new FormData();
+        fd.append('mauType', '02BH');
+        fd.append('tenSP',   tenSP);
+        fd.append('moTa',    $('#moTaSP').val());
+        fetch('/ThongTu12/LuuSpBieuMau', {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': CSRF },
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => spAlert(res.ok ? (res.message || 'Đã lưu') : (res.error || 'Lỗi'),
+                             res.ok ? 'success' : 'danger'))
+        .catch(() => spAlert('Lỗi kết nối máy chủ', 'danger'));
+    };
+
+    function spAlert(msg, type) {
+        const icons = { success:'fa-circle-check', danger:'fa-circle-xmark', warning:'fa-triangle-exclamation' };
+        $('#spAlert').removeClass('d-none alert-success alert-danger alert-warning')
+            .addClass('alert-' + type)
+            .html(`<i class="fas ${icons[type]||'fa-info-circle'} me-2"></i>${msg}`);
+    }
+
+    /* ── Toast ─────────────────────────────────────────────── */
+    function toast(msg, type, duration) {
+        type = type || 'info'; duration = duration || 3000;
+        let t = document.getElementById('__bc_toast__');
+        if (!t) { t = document.createElement('div'); t.id='__bc_toast__'; t.className='toast-msg'; document.body.appendChild(t); }
+        t.textContent = msg;
+        t.className = 'toast-msg toast-' + type + ' show';
+        clearTimeout(t._tid);
+        t._tid = setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    /* ── Restore phiên cũ khi mở qua ?phienId=X ────────────────── */
+    function restorePhien(phienId, meta) {
+        if (!meta) return;
+
+        // 1. Cập nhật filter UI (Quý + Năm)
+        if (meta.quy) $('#quy').val(String(meta.quy));
+        if (meta.nam) $('#nam').val(String(meta.nam));
+
+        // 2. Set state + render bảng
+        currentReport = {
+            quy:  meta.quy,
+            nam:  meta.nam,
+            rows: (meta.rows || []).map(r => ({
+                stt:       r.Stt       ?? r.stt       ?? '',
+                chiTieu:   r.ChiTieu   ?? r.chiTieu   ?? '',
+                soLuot:    r.SoLuot    ?? r.soLuot    ?? 0,
+                tongBv:    r.TongBv    ?? r.tongBv    ?? 0,
+                tongBh:    r.TongBh    ?? r.tongBh    ?? 0,
+                bhTt:      r.BhTt      ?? r.bhTt      ?? 0,
+                nbCct:     r.NbCct     ?? r.nbCct     ?? 0,
+                nguonKhac: r.NguonKhac ?? r.nguonKhac ?? 0,
+                nbTt:      r.NbTt      ?? r.nbTt      ?? 0,
+                isBold:    !!(r.IsBold ?? r.isBold),
+            })),
+        };
+        renderReport();
+        $('#reportEmpty').addClass('d-none');
+        $('#reportWrap').removeClass('d-none');
+        $('#btnXuat').prop('disabled', false);
+
+        // 3. Set phienId + restore signatures
+        _pdfPhienId = phienId;
+
+        // Reset trạng thái UI signatures về empty rồi áp lại từ meta
+        Object.keys(signatures).forEach(k => delete signatures[k]);
+        document.querySelectorAll('.sig-filled').forEach(e => e.classList.add('d-none'));
+        document.querySelectorAll('.sig-empty').forEach(e => e.classList.remove('d-none'));
+        document.querySelectorAll('.btn-sign').forEach(b => b.classList.remove('d-none'));
+        document.querySelectorAll('.btn-clear').forEach(b => b.classList.add('d-none'));
+        document.querySelectorAll('.signer-wrap').forEach(w => w.classList.remove('d-none'));
+
+        const sigs = meta.signatures || {};
+        Object.keys(sigs).forEach(role => {
+            const info = sigs[role];
+            if (!info) return;
+            const signerUserId = info.signerUserId || info.SignerUserId || '';
+            const userName     = info.userName     || info.UserName     || '';
+            const fullName     = info.fullName     || info.FullName     || '';
+            const chucDanh     = info.chucDanh     || info.ChucDanh     || '';
+            const displayName  = info.displayName  || info.DisplayName  ||
+                                 (chucDanh ? (chucDanh + ' ' + fullName).trim() : fullName);
+
+            signatures[role] = {
+                signerUserId,
+                signerName:  info.signerName || info.SignerName || '',
+                chucDanh,
+                displayName,
+                serial:      info.serial     || info.Serial     || '',
+                signedAt:    info.signedAt   || info.SignedAt   || '',
+            };
+            const $box = $(`.sig-box[data-role="${role}"]`);
+            $box.find('.sig-empty').addClass('d-none');
+            $box.find('.sig-display-name').text(displayName);
+            $box.find('.sig-time').text(signatures[role].signedAt);
+            const $img = $box.find('.sig-image');
+            if (signerUserId) {
+                $img.attr('src', '/ChuKySo/AnhChuKyByUser?userId=' + encodeURIComponent(signerUserId)
+                                + '&_t=' + Date.now())
+                    .on('load', function () { if (this.naturalWidth > 0) this.style.display = 'inline-block'; })
+                    .on('error', function () { this.style.display = 'none'; });
+            }
+            $box.find('.sig-filled').removeClass('d-none');
+            $(`.btn-sign[data-role="${role}"]`).addClass('d-none');
+            // Ẩn combo "current user" cho vị trí đã ký — tránh hiển thị nhầm
+            // tên user đăng nhập hiện tại thay vì tên người đã ký thực sự
+            $(`.signer-wrap[data-role="${role}"]`).addClass('d-none');
+            // Chỉ user đã ký vị trí này mới thấy nút Hủy ký — user khác sẽ ẩn
+            if (signerUserId && signerUserId === _currentUserId) {
+                $(`.btn-clear[data-role="${role}"]`).removeClass('d-none');
+            } else {
+                $(`.btn-clear[data-role="${role}"]`).addClass('d-none');
+            }
+
+            // Set + disable combo
+            const sel = document.querySelector('.signer-user[data-role="' + role + '"]');
+            if (sel) {
+                if (signerUserId) sel.value = signerUserId;
+                if (sel.tagName === 'SELECT') sel.disabled = true;
+            }
+        });
+
+        // Áp dụng quy tắc nghiệp vụ sau khi restore xong (khoá combo, set nút theo current user)
+        updateButtonStates();
+
+        const remaining = 3 - Object.keys(sigs).length;
+        toast('Đã mở phiên #' + phienId
+              + (remaining > 0
+                 ? ` — còn ${remaining} vị trí chưa ký, bạn có thể ký tiếp.`
+                 : ' — đã ký đủ 3 vị trí.'),
+              remaining > 0 ? 'info' : 'success', 5000);
+    }
+
+    if (_initialPhien) {
+        $(document).ready(function () { restorePhien(_initialPhien.id, _initialPhien.meta); });
+    } else {
+        // Page load không có phiên cũ → áp dụng quy tắc nghiệp vụ ban đầu
+        // (NLB sẵn sàng ký, KTT/TT disabled chờ NLB ký)
+        $(document).ready(updateButtonStates);
+    }
+}());
+</script>
+}

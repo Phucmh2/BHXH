@@ -1,0 +1,331 @@
+@{
+    ViewData["Title"] = "Quản Lý Danh Mục";
+    bool canMau01 = ViewBag.CanMau01 == true;
+    bool canMau02 = ViewBag.CanMau02 == true;
+    bool canMau03 = ViewBag.CanMau03 == true;
+    bool canMau04 = ViewBag.CanMau04 == true;
+    bool canMau05 = ViewBag.CanMau05 == true;
+    bool canMau06 = ViewBag.CanMau06 == true;
+
+    // Active tab from query string
+    string activeTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(activeTab)) {
+        if      (canMau01) activeTab = "mau01";
+        else if (canMau02) activeTab = "mau02";
+        else if (canMau03) activeTab = "mau03";
+        else if (canMau04) activeTab = "mau04";
+        else if (canMau05) activeTab = "mau05";
+        else if (canMau06) activeTab = "mau06";
+    }
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="fas fa-book-medical me-2"></i>Quản Lý Danh Mục</h4>
+        <small class="text-muted">6 danh mục theo QĐ 4750/BYT</small>
+    </div>
+</div>
+
+@if (!canMau01 && !canMau02 && !canMau03 && !canMau04 && !canMau05 && !canMau06)
+{
+    <div class="alert alert-warning">
+        <i class="fas fa-lock me-2"></i>Bạn không có quyền truy cập bất kỳ danh mục nào.
+        Liên hệ quản trị viên để được cấp quyền.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <!-- Nav tabs -->
+            <ul class="nav nav-tabs px-3 pt-2" id="dmTabs">
+                @if (canMau01) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau01"?"active":"")" href="#" data-mau="mau01">
+                            <i class="fas fa-hospital-user me-1"></i>01 – Bộ phận CM
+                        </a>
+                    </li>
+                }
+                @if (canMau02) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau02"?"active":"")" href="#" data-mau="mau02">
+                            <i class="fas fa-user-md me-1"></i>02 – Nhân lực KCB
+                        </a>
+                    </li>
+                }
+                @if (canMau03) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau03"?"active":"")" href="#" data-mau="mau03">
+                            <i class="fas fa-pills me-1"></i>03 – Thuốc / CPM
+                        </a>
+                    </li>
+                }
+                @if (canMau04) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau04"?"active":"")" href="#" data-mau="mau04">
+                            <i class="fas fa-stethoscope me-1"></i>04 – TTBYT
+                        </a>
+                    </li>
+                }
+                @if (canMau05) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau05"?"active":"")" href="#" data-mau="mau05">
+                            <i class="fas fa-hand-holding-medical me-1"></i>05 – Dịch vụ KCB
+                        </a>
+                    </li>
+                }
+                @if (canMau06) {
+                    <li class="nav-item">
+                        <a class="nav-link @(activeTab=="mau06"?"active":"")" href="#" data-mau="mau06">
+                            <i class="fas fa-x-ray me-1"></i>06 – TBYT thực hiện DV
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            <!-- Tab content area -->
+            <div id="dmTabContent" class="p-3">
+                <div class="text-center py-4 text-muted" id="dmLoading" style="display:none">
+                    <div class="spinner-border spinner-border-sm me-2"></div>Đang tải dữ liệu...
+                </div>
+                <div id="dmPaneArea"></div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ── Import modal ────────────────────────────────────────────────── -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-file-import me-2"></i>Import Danh Mục</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" enctype="multipart/form-data" id="importForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="fmt" id="importFmt" value="excel"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Định dạng file</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="fmtRadio" id="fmtExcel" value="excel" checked onchange="document.getElementById('importFmt').value='excel'"/>
+                                <label class="form-check-label" for="fmtExcel"><i class="fas fa-file-excel text-success me-1"></i>Excel (.xlsx)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="fmtRadio" id="fmtXml" value="xml" onchange="document.getElementById('importFmt').value='xml'"/>
+                                <label class="form-check-label" for="fmtXml"><i class="fas fa-file-code text-warning me-1"></i>XML</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Chọn file</label>
+                        <input type="file" class="form-control" name="file" id="importFile" accept=".xlsx,.xls,.xml"/>
+                    </div>
+                    <div class="alert alert-info py-2 small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        File Excel cần có dòng tiêu đề theo đúng tên field.<br/>
+                        File XML cần theo cấu trúc chuẩn MAU_0x của QĐ 4750.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-upload me-1"></i>Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── CRUD modal ──────────────────────────────────────────────────── -->
+<div class="modal fade" id="crudModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="crudModalTitle">Chi tiết</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="crudModalBody">
+                <div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Delete confirm modal ───────────────────────────────────────── -->
+<div class="modal fade" id="delModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white py-2">
+                <h6 class="modal-title mb-0"><i class="fas fa-trash me-2"></i>Xác nhận xóa</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body py-2 small">Bạn có chắc chắn muốn xóa bản ghi này không?</div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <form method="post" id="delForm">@Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var currentMau = '@Html.Raw(activeTab)';
+var mauMap = {
+    mau01: { tableUrl: '@Url.Action("Mau01")', editUrl: '@Url.Action("Mau01Edit")', saveUrl: '@Url.Action("Mau01Save")', delUrl: '@Url.Action("Mau01Delete")', importUrl: '@Url.Action("Mau01Import")', exportUrl: '@Url.Action("Mau01Export")', label: '01 — Bộ phận chuyên môn' },
+    mau02: { tableUrl: '@Url.Action("Mau02")', editUrl: '@Url.Action("Mau02Edit")', saveUrl: '@Url.Action("Mau02Save")', delUrl: '@Url.Action("Mau02Delete")', importUrl: '@Url.Action("Mau02Import")', exportUrl: '@Url.Action("Mau02Export")', label: '02 — Nhân lực KCB' },
+    mau03: { tableUrl: '@Url.Action("Mau03")', editUrl: '@Url.Action("Mau03Edit")', saveUrl: '@Url.Action("Mau03Save")', delUrl: '@Url.Action("Mau03Delete")', importUrl: '@Url.Action("Mau03Import")', exportUrl: '@Url.Action("Mau03Export")', label: '03 — Thuốc / Chế phẩm máu' },
+    mau04: { tableUrl: '@Url.Action("Mau04")', editUrl: '@Url.Action("Mau04Edit")', saveUrl: '@Url.Action("Mau04Save")', delUrl: '@Url.Action("Mau04Delete")', importUrl: '@Url.Action("Mau04Import")', exportUrl: '@Url.Action("Mau04Export")', label: '04 — Trang thiết bị y tế' },
+    mau05: { tableUrl: '@Url.Action("Mau05")', editUrl: '@Url.Action("Mau05Edit")', saveUrl: '@Url.Action("Mau05Save")', delUrl: '@Url.Action("Mau05Delete")', importUrl: '@Url.Action("Mau05Import")', exportUrl: '@Url.Action("Mau05Export")', label: '05 — Dịch vụ KCB' },
+    mau06: { tableUrl: '@Url.Action("Mau06")', editUrl: '@Url.Action("Mau06Edit")', saveUrl: '@Url.Action("Mau06Save")', delUrl: '@Url.Action("Mau06Delete")', importUrl: '@Url.Action("Mau06Import")', exportUrl: '@Url.Action("Mau06Export")', label: '06 — Thiết bị y tế thực hiện DV' }
+};
+
+// Cached DataTables instance per mau
+var dtInstances = {};
+
+function loadTab(mau) {
+    currentMau = mau;
+    var info = mauMap[mau];
+    if (!info) return;
+
+    // Destroy existing DT instance
+    if (dtInstances[mau]) {
+        try { dtInstances[mau].destroy(); } catch(e) {}
+        delete dtInstances[mau];
+    }
+
+    $('#dmLoading').show();
+    $('#dmPaneArea').html('');
+
+    $.get(info.tableUrl, function(html) {
+        $('#dmLoading').hide();
+        $('#dmPaneArea').html(html);
+        // Init DataTable
+        var tbl = $('#dmPaneArea table.dm-table');
+        if (tbl.length) {
+            dtInstances[mau] = tbl.DataTable({
+                pageLength: 25,
+                dom: "<'row align-items-center mb-2'<'col-sm-6'l><'col-sm-6 text-end'f>>t<'row mt-2'<'col-sm-5'i><'col-sm-7'p>>",
+                order: [[0, 'asc']],
+                scrollX: true,
+                language: {
+                    lengthMenu: "Hiện _MENU_ dòng",
+                    zeroRecords: "Không có dữ liệu",
+                    emptyTable: "Chưa có dữ liệu",
+                    info: "Dòng _START_ – _END_ / _TOTAL_",
+                    infoEmpty: "Không có dữ liệu",
+                    infoFiltered: "(lọc từ _MAX_ dòng)",
+                    search: "Tìm:",
+                    paginate: { first: "«", last: "»", next: "›", previous: "‹" }
+                }
+            });
+        }
+    });
+}
+
+// Tab clicks
+$(document).on('click', '#dmTabs .nav-link', function(e) {
+    e.preventDefault();
+    var mau = $(this).data('mau');
+    $('#dmTabs .nav-link').removeClass('active');
+    $(this).addClass('active');
+    loadTab(mau);
+});
+
+// Open Create form
+$(document).on('click', '.btn-dm-add', function() {
+    var mau = $(this).data('mau') || currentMau;
+    var info = mauMap[mau];
+    $('#crudModalTitle').text('Thêm mới — ' + info.label);
+    $('#crudModalBody').html('<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>');
+    $('#crudModal').modal('show');
+    $.get(info.editUrl, function(html) { $('#crudModalBody').html(html); });
+});
+
+// Open Edit form
+$(document).on('click', '.btn-dm-edit', function() {
+    var mau  = $(this).data('mau') || currentMau;
+    var id   = $(this).data('id');
+    var info = mauMap[mau];
+    $('#crudModalTitle').text('Chỉnh sửa — ' + info.label);
+    $('#crudModalBody').html('<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>');
+    $('#crudModal').modal('show');
+    $.get(info.editUrl + '?id=' + id, function(html) { $('#crudModalBody').html(html); });
+});
+
+// Submit CRUD form (inside modal)
+$(document).on('submit', '#crudModalBody form', function(e) {
+    e.preventDefault();
+    var mau  = $(this).data('mau') || currentMau;
+    var info = mauMap[mau];
+    var fd   = new FormData(this);
+    $.ajax({
+        url: info.saveUrl, method: 'POST', data: fd,
+        processData: false, contentType: false,
+        success: function(res) {
+            if (res === 'ok' || res === 'Ok') {
+                $('#crudModal').modal('hide');
+                loadTab(mau);
+                showToast('Đã lưu thành công.', 'success');
+            } else {
+                $('#crudModalBody').html(res);
+            }
+        },
+        error: function() { showToast('Có lỗi xảy ra.', 'danger'); }
+    });
+});
+
+// Open Delete confirm
+$(document).on('click', '.btn-dm-del', function() {
+    var mau  = $(this).data('mau') || currentMau;
+    var id   = $(this).data('id');
+    var info = mauMap[mau];
+    $('#delForm').attr('action', info.delUrl + '?id=' + id);
+    $('#delModal').modal('show');
+});
+
+// Delete submit
+$('#delForm').on('submit', function(e) {
+    e.preventDefault();
+    var mau = currentMau;
+    $.post($(this).attr('action'), $(this).serialize(), function() {
+        $('#delModal').modal('hide');
+        loadTab(mau);
+        showToast('Đã xóa.', 'success');
+    });
+});
+
+// Open Import modal
+$(document).on('click', '.btn-dm-import', function() {
+    var mau  = $(this).data('mau') || currentMau;
+    var info = mauMap[mau];
+    $('#importForm').attr('action', info.importUrl);
+    $('#importModal').modal('show');
+});
+
+// Export
+$(document).on('click', '.btn-dm-export', function() {
+    var mau  = $(this).data('mau') || currentMau;
+    var info = mauMap[mau];
+    window.location = info.exportUrl;
+});
+
+function showToast(msg, type) {
+    var t = $('<div class="toast-msg toast-' + type + '">' + msg + '</div>');
+    $('body').append(t);
+    setTimeout(function() { t.addClass('show'); }, 10);
+    setTimeout(function() { t.removeClass('show'); setTimeout(function() { t.remove(); }, 350); }, 3000);
+}
+
+// Initial load
+if (currentMau) {
+    loadTab(currentMau);
+} else {
+    $('#dmPaneArea').html('<p class="text-muted p-3">Chọn danh mục cần xem ở trên.</p>');
+}
+</script>
+}

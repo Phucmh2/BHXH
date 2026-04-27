@@ -1,0 +1,26 @@
+{
+  "DataSourceConfig": {
+    "StoredProcedure": {
+      "ConnectionString": "Server=.\\sql2022;Database=FHC_XMLCheckData_DB;User Id=admin;Password=admin;TrustServerCertificate=True;",
+      "CommandTimeoutSeconds": 120,
+      "StoredProcName": "sp_eClaim_XuatXML_QD3176_TUNGAY_DENNGAY",
+      "ResultSetMapping": [
+        "BANG1",
+        "BANG2",
+        "BANG3",
+        "BANG4",
+        "BANG5",
+        "BANG6",
+        "BANG7",
+        "BANG8",
+        "BANG9",
+        "BANG10",
+        "BANG11",
+        "BANG12",
+        "BANG13",
+        "BANG14",
+        "BANG15"
+      ]
+    }
+  }
+}

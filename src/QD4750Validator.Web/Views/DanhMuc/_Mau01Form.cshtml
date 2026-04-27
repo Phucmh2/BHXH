@@ -1,0 +1,58 @@
+@model FHC.XMLCheckData.Core.Entities.DmBoPhanChuyenMon
+@{
+    bool isEdit = Model.Id > 0;
+}
+<form method="post" data-mau="mau01">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <div class="row g-2">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">STT</label>
+            <input asp-for="STT" class="form-control form-control-sm" type="number"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã khoa <span class="text-danger">*</span></label>
+            <input asp-for="MA_KHOA" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-7">
+            <label class="form-label small mb-1">Tên khoa <span class="text-danger">*</span></label>
+            <input asp-for="TEN_KHOA" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Bàn khám</label>
+            <input asp-for="BAN_KHAM" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Giường phòng đơn</label>
+            <input asp-for="GIUONG_PD" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Giường thường</label>
+            <input asp-for="GIUONG_TK" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Giường HSTC</label>
+            <input asp-for="GIUONG_HSTC" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Giường HSCC</label>
+            <input asp-for="GIUONG_HSCC" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Từ ngày <span class="text-danger">*</span></label>
+            <input asp-for="TU_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Đến ngày</label>
+            <input asp-for="DEN_NGAY" class="form-control form-control-sm" placeholder="yyyymmdd"/>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã CSKCB <span class="text-danger">*</span></label>
+            <input asp-for="MA_CSKCB" class="form-control form-control-sm"/>
+        </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i>Lưu</button>
+    </div>
+</form>
